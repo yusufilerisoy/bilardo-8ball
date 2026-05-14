@@ -1,0 +1,3217 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Bilardo · 8 Ball Pool</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=block" />
+  <style>
+    :root {
+      --bg: #0f0a07;
+      --bg2: #1a120d;
+      --panel: rgba(28, 19, 14, 0.88);
+      --panel-border: rgba(255, 215, 160, 0.12);
+      --ink: #f4ecd8;
+      --ink-soft: #c9bb9a;
+      --accent: #d6a536;
+      --solid: #d96d2a;
+      --stripe: #1b6fb8;
+      --foul: #d6422a;
+      --shadow: 0 18px 60px rgba(0,0,0,0.6), 0 4px 16px rgba(0,0,0,0.5);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #0a0703; color: var(--ink); font-family: "Inter", ui-sans-serif, system-ui, sans-serif; overflow: hidden; }
+    body {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(214, 165, 54, 0.10), transparent 55%),
+        linear-gradient(180deg, #150e08 0%, #0a0604 100%);
+    }
+    kbd {
+      font-family: "Inter", ui-monospace, monospace;
+      font-size: 11px; padding: 2px 6px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 4px; color: var(--ink);
+    }
+    #root { width: 100%; height: 100%; }
+    .app { width: 100%; height: 100%; position: relative; }
+
+    /* ── Screen transitions ─────────────────────────────────── */
+    .screen-enter { animation: fadeUp 0.32s ease both; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Menu / Game Over ───────────────────────────────────── */
+    .menu-screen, .gameover-screen {
+      position: absolute; inset: 0;
+      display: grid; place-items: center;
+      overflow: hidden;
+    }
+    .menu-bg {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(circle at 30% 40%, rgba(45, 90, 50, 0.35), transparent 55%),
+        radial-gradient(circle at 70% 65%, rgba(120, 70, 35, 0.30), transparent 55%),
+        linear-gradient(135deg, #0d0805 0%, #1a1108 100%);
+    }
+    .menu-balls-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none;
+    }
+    .menu-vignette {
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 50%, transparent 20%, rgba(0,0,0,0.75) 100%);
+    }
+    .menu-content {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: center; gap: 24px;
+      padding: 40px; text-align: center; max-width: 660px; width: 100%;
+    }
+    .brand { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .brand-mark { filter: drop-shadow(0 8px 22px rgba(0,0,0,0.6)); }
+    .brand h1 {
+      font-family: "Bebas Neue", Impact, "Arial Narrow", sans-serif;
+      font-size: 82px; letter-spacing: 0.10em;
+      background: linear-gradient(180deg, #ffe6a8 0%, #c08a2c 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      line-height: 1; white-space: nowrap;
+    }
+    .tagline {
+      letter-spacing: 0.42em; font-size: 12px; color: var(--ink-soft);
+      text-transform: uppercase; font-weight: 500; white-space: nowrap;
+    }
+
+    /* Mode buttons */
+    .mode-buttons { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; width: 100%; }
+    .mode-btn {
+      flex: 1; min-width: 160px; max-width: 220px;
+      background: linear-gradient(160deg, rgba(40,28,18,0.9) 0%, rgba(25,16,9,0.95) 100%);
+      border: 1px solid rgba(255,215,160,0.18); border-radius: 18px;
+      padding: 22px 18px; cursor: pointer; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .mode-btn:hover { transform: translateY(-3px); border-color: rgba(214,165,54,0.5); box-shadow: 0 14px 36px rgba(0,0,0,0.55), 0 0 0 1px rgba(214,165,54,0.2); }
+    .mode-btn:active { transform: translateY(0); }
+    .mode-btn-icon { width: 52px; height: 52px; }
+    .mode-btn-title {
+      font-family: "Bebas Neue", sans-serif; font-size: 22px;
+      letter-spacing: 0.14em; color: var(--ink);
+    }
+    .mode-btn-sub { font-size: 11px; color: var(--ink-soft); letter-spacing: 0.12em; }
+
+    /* Nav links */
+    .menu-nav { display: flex; gap: 20px; }
+    .menu-nav-btn {
+      background: transparent; border: none; cursor: pointer;
+      font-size: 12px; color: var(--ink-soft); letter-spacing: 0.18em;
+      text-transform: uppercase; font-weight: 600; padding: 6px 2px;
+      transition: color 0.15s; border-bottom: 1px solid transparent;
+    }
+    .menu-nav-btn:hover { color: var(--ink); border-bottom-color: var(--accent); }
+
+    /* ── Difficulty screen ──────────────────────────────────── */
+    .diff-screen {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: center; gap: 28px;
+      padding: 40px; max-width: 600px; width: 100%;
+    }
+    .screen-title {
+      font-family: "Bebas Neue", sans-serif; font-size: 38px;
+      letter-spacing: 0.18em; color: var(--accent);
+    }
+    .diff-cards { display: flex; gap: 14px; width: 100%; }
+    .diff-card {
+      flex: 1; background: rgba(25,16,9,0.85);
+      border: 1px solid rgba(255,215,160,0.12);
+      border-radius: 16px; padding: 22px 16px;
+      cursor: pointer; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      text-align: center;
+    }
+    .diff-card:hover { transform: translateY(-2px); border-color: rgba(214,165,54,0.35); }
+    .diff-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(214,165,54,0.4), 0 8px 24px rgba(214,165,54,0.15);
+      background: rgba(45,28,12,0.9);
+    }
+    .diff-name {
+      font-family: "Bebas Neue", sans-serif; font-size: 26px; letter-spacing: 0.14em; color: var(--ink);
+    }
+    .diff-desc { font-size: 12px; color: var(--ink-soft); line-height: 1.6; }
+    .diff-stars { display: flex; gap: 4px; }
+    .diff-star { width: 14px; height: 14px; opacity: 0.25; }
+    .diff-star.on { opacity: 1; }
+    .diff-actions { display: flex; gap: 12px; }
+
+    /* ── Rules screen ───────────────────────────────────────── */
+    .rules-screen {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: center; gap: 24px;
+      padding: 40px; max-width: 560px; width: 100%;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .rules-card {
+      background: var(--panel); border: 1px solid var(--panel-border);
+      border-radius: 16px; padding: 24px 28px; width: 100%;
+      box-shadow: var(--shadow);
+    }
+    .rules-card h3 {
+      font-family: "Bebas Neue", sans-serif; font-size: 15px;
+      letter-spacing: 0.22em; color: var(--accent); margin-bottom: 10px;
+    }
+    .rules-card ul {
+      padding-left: 18px; font-size: 13px; line-height: 1.8; color: var(--ink-soft);
+    }
+    .rules-card li::marker { color: var(--accent); }
+
+    /* ── Buttons ────────────────────────────────────────────── */
+    .btn-primary {
+      background: linear-gradient(180deg, #e8b94a 0%, #b4831f 100%);
+      color: #1a0f06; border: none; cursor: pointer;
+      padding: 16px 52px; border-radius: 999px;
+      font-family: "Bebas Neue", sans-serif; font-size: 26px; letter-spacing: 0.12em;
+      box-shadow: 0 8px 24px rgba(214, 165, 54, 0.35), inset 0 1px 0 rgba(255,255,255,0.5);
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(214, 165, 54, 0.45), inset 0 1px 0 rgba(255,255,255,0.5); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary .btn-sub { font-family: "Inter", sans-serif; font-size: 11px; letter-spacing: 0.22em; font-weight: 600; color: rgba(26, 15, 6, 0.7); }
+    .btn-ghost {
+      background: transparent; color: var(--ink-soft);
+      border: 1px solid rgba(255,235,200,0.18); cursor: pointer;
+      padding: 12px 26px; border-radius: 999px;
+      font-family: "Inter", sans-serif; font-size: 13px; letter-spacing: 0.16em; font-weight: 600;
+      text-transform: uppercase; transition: color 0.15s, border-color 0.15s;
+    }
+    .btn-ghost:hover { color: var(--ink); border-color: rgba(255,235,200,0.4); }
+
+    /* ── Game Over ──────────────────────────────────────────── */
+    .gameover-card {
+      position: relative; z-index: 1;
+      background: var(--panel); border: 1px solid var(--panel-border);
+      border-radius: 22px; padding: 36px 52px;
+      box-shadow: var(--shadow);
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+      min-width: 380px;
+    }
+    .result-label {
+      font-family: "Bebas Neue", sans-serif; font-size: 56px; letter-spacing: 0.16em;
+    }
+    .result-label.win { background: linear-gradient(180deg, #ffe6a8, #c08a2c); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .result-label.lose { color: #c43320; }
+    .result-reason { font-size: 14px; color: var(--ink-soft); margin-top: -8px; text-align: center; }
+    .match-score-display {
+      display: flex; align-items: center; gap: 20px;
+      background: rgba(0,0,0,0.3); border-radius: 12px; padding: 12px 24px;
+      border: 1px solid rgba(255,215,160,0.1);
+    }
+    .ms-player { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .ms-name { font-size: 11px; letter-spacing: 0.18em; color: var(--ink-soft); text-transform: uppercase; }
+    .ms-score {
+      font-family: "Bebas Neue", sans-serif; font-size: 40px; letter-spacing: 0.1em; color: var(--ink);
+    }
+    .ms-sep { font-family: "Bebas Neue", sans-serif; font-size: 28px; color: rgba(255,215,160,0.3); }
+    .gameover-buttons { display: flex; gap: 12px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+
+    /* ── Game shell ─────────────────────────────────────────── */
+    .game {
+      position: absolute; inset: 0;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      grid-template-columns: 1fr;
+    }
+
+    /* ── Topbar ─────────────────────────────────────────────── */
+    .topbar {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+      gap: 14px; padding: 12px 20px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.0) 100%);
+      z-index: 5;
+    }
+    .player-card {
+      display: flex; flex-direction: column; gap: 5px;
+      padding: 10px 14px; border-radius: 12px;
+      background: rgba(20, 14, 10, 0.55); border: 1px solid rgba(255,235,200,0.06);
+      transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+      min-height: 60px; justify-content: center;
+    }
+    .player-card.right { text-align: right; align-items: flex-end; }
+    .player-card[data-active="true"] {
+      background: rgba(45, 30, 18, 0.78);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(214, 165, 54, 0.3), 0 8px 24px rgba(214, 165, 54, 0.15);
+    }
+    .player-name { font-family: "Bebas Neue", sans-serif; letter-spacing: 0.22em; font-size: 17px; color: var(--ink); }
+    .player-meta { display: flex; gap: 8px; align-items: center; font-size: 11px; color: var(--ink-soft); }
+    .player-card.right .player-meta { flex-direction: row-reverse; }
+    .group-pill {
+      display: inline-flex; align-items: center; padding: 3px 8px;
+      border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      white-space: nowrap;
+    }
+    .group-pill[data-group="solid"]  { background: rgba(217, 109, 42, 0.18); border-color: rgba(217, 109, 42, 0.55); color: #ffb077; }
+    .group-pill[data-group="stripe"] { background: rgba(27, 111, 184, 0.18); border-color: rgba(27, 111, 184, 0.55); color: #7cb6ec; }
+    .group-pill.open { color: var(--ink-soft); }
+    .balls-left { font-weight: 600; }
+    .match-frames {
+      font-size: 11px; color: var(--ink-soft); letter-spacing: 0.12em;
+    }
+    .match-frames span { color: var(--accent); font-weight: 700; }
+
+    .topbar-center { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .status-msg {
+      font-size: 12px; letter-spacing: 0.05em; color: var(--ink);
+      padding: 6px 16px; border-radius: 999px;
+      background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05);
+      white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis;
+    }
+    .status-msg[data-foul="true"] {
+      background: rgba(196, 51, 32, 0.18);
+      border-color: rgba(214, 66, 42, 0.7);
+      color: #ffb0a3;
+    }
+    .topbar-center-btns { display: flex; gap: 6px; }
+    .quit-btn {
+      background: transparent; border: 1px solid rgba(255,255,255,0.12);
+      color: var(--ink-soft); padding: 4px 10px; border-radius: 6px;
+      font-size: 10px; letter-spacing: 0.16em; font-weight: 600;
+      text-transform: uppercase; cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .quit-btn:hover { color: var(--ink); border-color: rgba(255,255,255,0.3); }
+
+    /* ── Shot Timer ─────────────────────────────────────────── */
+    .shot-timer {
+      display: flex; align-items: center; gap: 6px;
+      font-family: "Bebas Neue", sans-serif; font-size: 18px; letter-spacing: 0.12em;
+      color: var(--ink-soft);
+    }
+    .shot-timer.active { color: var(--ink); }
+    .shot-timer.danger { color: #ff6b4a; animation: timerPulse 0.5s ease-in-out infinite; }
+    @keyframes timerPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+    .timer-ring {
+      width: 28px; height: 28px; transform: rotate(-90deg);
+    }
+    .timer-ring-bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 2.5; }
+    .timer-ring-fg { fill: none; stroke-width: 2.5; stroke-linecap: round; transition: stroke-dashoffset 0.5s linear; }
+    .shot-timer.danger .timer-ring-fg { stroke: #ff6b4a; }
+    .shot-timer.active:not(.danger) .timer-ring-fg { stroke: var(--accent); }
+
+    /* ── Table area ─────────────────────────────────────────── */
+    .table-area {
+      position: relative;
+      display: grid; place-items: center;
+      padding: 6px 88px; min-height: 0;
+    }
+    .canvas-shell {
+      position: relative;
+      max-width: 100%; max-height: 100%;
+      filter: drop-shadow(0 28px 48px rgba(0,0,0,0.7));
+      transform-origin: center;
+    }
+    .pool-canvas {
+      display: block;
+      width: min(100%, calc((100vh - 260px) * 1168 / 668));
+      height: auto;
+      border-radius: 16px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .placing-hint, .thinking-indicator {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.72);
+      padding: 10px 22px; border-radius: 999px;
+      font-size: 13px; letter-spacing: 0.08em; color: var(--ink);
+      border: 1px solid rgba(214, 165, 54, 0.4);
+      pointer-events: none;
+      animation: pulse-soft 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse-soft { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+
+    /* ── Side panel ─────────────────────────────────────────── */
+    .side-panel {
+      position: absolute; right: 16px; top: 50%;
+      transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 14px; align-items: center;
+      z-index: 4;
+    }
+    .power-block, .spin-block {
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      background: var(--panel); border: 1px solid var(--panel-border);
+      border-radius: 14px; padding: 12px 10px;
+      box-shadow: var(--shadow);
+    }
+    .power-label, .spin-label {
+      font-family: "Bebas Neue", sans-serif; font-size: 12px;
+      letter-spacing: 0.22em; color: var(--accent);
+    }
+    .power-track {
+      position: relative; width: 20px; height: 180px;
+      background: rgba(0,0,0,0.55);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; overflow: hidden;
+    }
+    .power-fill {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      transition: height 0.08s linear;
+    }
+    .power-ticks { position: absolute; inset: 0; pointer-events: none; }
+    .power-tick { position: absolute; left: 0; right: 0; height: 1px; background: rgba(255,255,255,0.15); }
+    .power-value {
+      font-family: "Bebas Neue", sans-serif; font-size: 15px;
+      letter-spacing: 0.1em; color: var(--ink); font-variant-numeric: tabular-nums;
+    }
+    .spin-ball { width: 80px; height: 80px; cursor: crosshair; }
+    .spin-ball.disabled { opacity: 0.45; cursor: not-allowed; }
+    .spin-readout { font-size: 9px; color: var(--ink-soft); letter-spacing: 0.14em; text-transform: uppercase; min-height: 12px; }
+
+    /* ── Pocket trays ───────────────────────────────────────── */
+    .pocket-tray {
+      position: absolute; bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 12px; border-radius: 12px;
+      background: var(--panel); border: 1px solid var(--panel-border);
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .pocket-tray.left { left: 18px; }
+    .pocket-tray.right { right: 106px; flex-direction: row-reverse; }
+    .pocket-tray.active {
+      border-color: rgba(214, 165, 54, 0.5);
+      box-shadow: 0 0 0 1px rgba(214, 165, 54, 0.25), var(--shadow);
+    }
+    .tray-label { font-family: "Bebas Neue", sans-serif; font-size: 13px; letter-spacing: 0.22em; color: var(--ink-soft); }
+    .tray-balls { display: flex; gap: 3px; }
+    .tray-slot { width: 22px; height: 22px; display: grid; place-items: center; }
+    .tray-empty { width: 14px; height: 14px; border-radius: 50%; border: 1px dashed rgba(255,255,255,0.16); }
+    .mini-ball { width: 22px; height: 22px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); }
+
+    /* ── Difficulty badge in topbar ─────────────────────────── */
+    .diff-badge {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.18em;
+      text-transform: uppercase; padding: 2px 7px; border-radius: 999px;
+    }
+    .diff-badge.easy   { background: rgba(46,138,62,0.25);  color: #6ee08a;  border: 1px solid rgba(46,138,62,0.5); }
+    .diff-badge.medium { background: rgba(214,165,54,0.2);  color: #f0c84a;  border: 1px solid rgba(214,165,54,0.5); }
+    .diff-badge.hard   { background: rgba(200,50,40,0.22);  color: #ff8070;  border: 1px solid rgba(200,50,40,0.5); }
+
+    /* Mobile */
+    @media (max-width: 820px) {
+      .rules-card { display: none; }
+      .table-area { padding: 4px 60px 4px 4px; }
+      .side-panel { right: 5px; gap: 8px; }
+      .power-block, .spin-block { padding: 7px 5px; gap: 4px; }
+      .power-track { width: 14px; height: 120px; }
+      .spin-ball { width: 52px; height: 52px; }
+      .pocket-tray { padding: 4px 8px; gap: 5px; }
+      .pocket-tray.left { left: 5px; bottom: 5px; }
+      .pocket-tray.right { right: 68px; bottom: 5px; }
+      .tray-slot { width: 16px; height: 16px; }
+      .mini-ball { width: 16px; height: 16px; }
+      .topbar { padding: 7px 8px; gap: 7px; }
+      .player-name { font-size: 13px; }
+      .status-msg { font-size: 10px; padding: 4px 8px; }
+      .brand h1 { font-size: 60px; }
+      .diff-cards { flex-direction: column; }
+      .mode-buttons { gap: 10px; }
+      .mode-btn { min-width: 130px; padding: 16px 12px; }
+    }
+    @media (max-width: 540px) {
+      .pool-canvas { width: 100%; }
+      .pocket-tray .tray-label { display: none; }
+    }
+
+    [data-tweaks-panel-root] { z-index: 100; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script>
+// physics.js — 8-ball pool physics engine (vanilla JS)
+// Coordinate system: playing surface 0..PLAY_W × 0..PLAY_H, origin top-left.
+// All physics state lives on ball objects: {id, num, x, y, vx, vy, r, mass, pocketed, type, color}
+
+(function () {
+  const PLAY_W = 1000;
+  const PLAY_H = 500;
+  const BALL_R = 13;
+  const POCKET_R_CORNER = 30;
+  const POCKET_R_SIDE = 28;
+  const RAIL_RESTITUTION = 0.72;
+  const BALL_RESTITUTION = 0.96;
+  const STOP_SPEED = 4.5; // px/s below which we snap to 0
+
+  const POCKETS = [
+    { x: 0,        y: 0,        r: POCKET_R_CORNER, kind: "corner" },
+    { x: PLAY_W/2, y: -3,       r: POCKET_R_SIDE,   kind: "side"   },
+    { x: PLAY_W,   y: 0,        r: POCKET_R_CORNER, kind: "corner" },
+    { x: 0,        y: PLAY_H,   r: POCKET_R_CORNER, kind: "corner" },
+    { x: PLAY_W/2, y: PLAY_H+3, r: POCKET_R_SIDE,   kind: "side"   },
+    { x: PLAY_W,   y: PLAY_H,   r: POCKET_R_CORNER, kind: "corner" },
+  ];
+
+  // Ball colors (classic pool palette)
+  const BALL_COLORS = {
+    1: "#f3c318", // yellow
+    2: "#1b4fa3", // blue
+    3: "#c9302a", // red
+    4: "#4a2a6b", // purple
+    5: "#d96d2a", // orange
+    6: "#1f6b3a", // green
+    7: "#7a2a1c", // maroon
+    8: "#101010", // black
+    9: "#f3c318",
+    10:"#1b4fa3",
+    11:"#c9302a",
+    12:"#4a2a6b",
+    13:"#d96d2a",
+    14:"#1f6b3a",
+    15:"#7a2a1c",
+  };
+
+  function makeBall(id, num, x, y) {
+    let type = "cue";
+    if (num >= 1 && num <= 7) type = "solid";
+    else if (num === 8) type = "eight";
+    else if (num >= 9 && num <= 15) type = "stripe";
+    return {
+      id, num, x, y, vx: 0, vy: 0,
+      r: BALL_R, mass: 1,
+      pocketed: false,
+      type,
+      color: num === 0 ? "#fafaf6" : BALL_COLORS[num],
+    };
+  }
+
+  // Build standard rack at foot spot. Apex is on foot spot.
+  // Triangle pointing toward head (left). 8-ball is in the center of the rack.
+  function makeRack(footX, footY) {
+    const balls = [];
+    // Cue ball at head spot (mirrored)
+    balls.push(makeBall(0, 0, PLAY_W - footX, footY));
+
+    // 15 balls in a triangle. Standard 8-ball rack rules:
+    //  - 8 ball at center (row 3 middle)
+    //  - back corners: one stripe, one solid
+    //  - apex: any object ball (we'll put #1)
+    // Layout: rows of 1,2,3,4,5; apex on the left (toward cue side)
+    const layout = [
+      // row, col (col within that row)
+      // We'll fill positions then assign numbers.
+    ];
+    const d = BALL_R * 2 + 0.5; // ball diameter + tiny gap
+    const dx = d * Math.sin(Math.PI / 3); // horizontal spacing between rows
+    const dy = d * 0.5;                   // vertical offset per col
+    // rows 0..4, row i has i+1 balls
+    const slots = [];
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col <= row; col++) {
+        const x = footX + row * dx;
+        const y = footY + (col - row / 2) * d;
+        slots.push({ row, col, x, y });
+      }
+    }
+    // Standard rack number positions (a common arrangement satisfying rules):
+    //   row0: 1
+    //   row1: 9, 2
+    //   row2: 10, 8, 3
+    //   row3: 11, 4, 12, 5
+    //   row4: 6, 13, 7, 14, 15
+    // Back row corners: 6 (solid) and 15 (stripe). ✓
+    // 8 ball at center of row2 (middle slot). ✓
+    // Apex: 1 (solid).
+    const nums = [
+      1,
+      9, 2,
+      10, 8, 3,
+      11, 4, 12, 5,
+      6, 13, 7, 14, 15,
+    ];
+    for (let i = 0; i < slots.length; i++) {
+      const s = slots[i];
+      balls.push(makeBall(i + 1, nums[i], s.x, s.y));
+    }
+    return balls;
+  }
+
+  // Step the simulation forward by dt seconds.
+  // Uses substepping for stability.
+  // Returns array of pocketing events: [{ball, pocket}]
+  function step(balls, dt, opts) {
+    const friction = (opts && opts.friction != null) ? opts.friction : 0.62; // higher = more drag
+    const events = [];
+    const SUBSTEPS = 6;
+    const sdt = dt / SUBSTEPS;
+    for (let s = 0; s < SUBSTEPS; s++) {
+      // integrate
+      for (const b of balls) {
+        if (b.pocketed) continue;
+        b.x += b.vx * sdt;
+        b.y += b.vy * sdt;
+        // table felt friction (exponential damping)
+        const damp = Math.exp(-friction * sdt);
+        b.vx *= damp;
+        b.vy *= damp;
+        const sp = Math.hypot(b.vx, b.vy);
+        if (sp < STOP_SPEED) { b.vx = 0; b.vy = 0; }
+      }
+      // rail collisions
+      for (const b of balls) {
+        if (b.pocketed) continue;
+        // skip rail bounce near pocket gaps so balls can fall in cleanly
+        const nearLeftPocket  = (b.y < POCKET_R_CORNER + 6 || b.y > PLAY_H - POCKET_R_CORNER - 6);
+        const nearRightPocket = nearLeftPocket;
+        const nearTopSide     = (b.x > PLAY_W/2 - POCKET_R_SIDE && b.x < PLAY_W/2 + POCKET_R_SIDE);
+        const nearBotSide     = nearTopSide;
+        if (b.x - b.r < 0 && !nearLeftPocket) {
+          b.x = b.r;
+          b.vx = Math.abs(b.vx) * RAIL_RESTITUTION;
+        } else if (b.x + b.r > PLAY_W && !nearRightPocket) {
+          b.x = PLAY_W - b.r;
+          b.vx = -Math.abs(b.vx) * RAIL_RESTITUTION;
+        }
+        if (b.y - b.r < 0 && !nearTopSide) {
+          b.y = b.r;
+          b.vy = Math.abs(b.vy) * RAIL_RESTITUTION;
+        } else if (b.y + b.r > PLAY_H && !nearBotSide) {
+          b.y = PLAY_H - b.r;
+          b.vy = -Math.abs(b.vy) * RAIL_RESTITUTION;
+        }
+      }
+      // ball-ball collisions
+      for (let i = 0; i < balls.length; i++) {
+        const a = balls[i];
+        if (a.pocketed) continue;
+        for (let j = i + 1; j < balls.length; j++) {
+          const b = balls[j];
+          if (b.pocketed) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist2 = dx*dx + dy*dy;
+          const rsum = a.r + b.r;
+          if (dist2 < rsum * rsum && dist2 > 1e-6) {
+            const dist = Math.sqrt(dist2);
+            const nx = dx / dist, ny = dy / dist;
+            // positional correction
+            const overlap = rsum - dist;
+            a.x -= nx * overlap * 0.5;
+            a.y -= ny * overlap * 0.5;
+            b.x += nx * overlap * 0.5;
+            b.y += ny * overlap * 0.5;
+            // relative velocity along normal
+            const rvx = b.vx - a.vx;
+            const rvy = b.vy - a.vy;
+            const velAlongNormal = rvx*nx + rvy*ny;
+            if (velAlongNormal < 0) {
+              // record collision (for sfx) — store on event list
+              const impulse = -(1 + BALL_RESTITUTION) * velAlongNormal / 2; // equal mass
+              const ix = impulse * nx;
+              const iy = impulse * ny;
+              a.vx -= ix;
+              a.vy -= iy;
+              b.vx += ix;
+              b.vy += iy;
+              const speed = Math.abs(velAlongNormal);
+              events.push({ type: "ballHit", a: a.num, b: b.num, speed });
+            }
+          }
+        }
+      }
+      // pocket detection
+      for (const ball of balls) {
+        if (ball.pocketed) continue;
+        for (const p of POCKETS) {
+          const dx = ball.x - p.x;
+          const dy = ball.y - p.y;
+          if (dx*dx + dy*dy < p.r * p.r) {
+            ball.pocketed = true;
+            ball.vx = 0; ball.vy = 0;
+            events.push({ type: "pocket", ball: ball.num, pocketIndex: POCKETS.indexOf(p) });
+            break;
+          }
+        }
+      }
+    }
+    return events;
+  }
+
+  function allStopped(balls) {
+    for (const b of balls) {
+      if (b.pocketed) continue;
+      if (Math.hypot(b.vx, b.vy) > 0.5) return false;
+    }
+    return true;
+  }
+
+  // Predict the cue ball trajectory until first ball-ball contact OR up to N rail bounces.
+  // Returns an array of segments: [{x1,y1,x2,y2}], plus optional impact: {ball, contactPoint, ghostPos, predictedDir}
+  function predictAim(balls, cue, dirX, dirY, opts) {
+    const maxRailBounces = (opts && opts.maxRailBounces) || 1;
+    const maxDist = (opts && opts.maxDist) || 1600;
+    const segments = [];
+    let px = cue.x, py = cue.y;
+    let dx = dirX, dy = dirY;
+    const dnorm = Math.hypot(dx, dy);
+    if (dnorm < 1e-6) return { segments, impact: null };
+    dx /= dnorm; dy /= dnorm;
+    let bouncesLeft = maxRailBounces;
+    let traveled = 0;
+    let impact = null;
+    while (traveled < maxDist) {
+      // find nearest collision: with any ball, or with a rail
+      let bestT = Infinity;
+      let bestKind = null; // 'ball' | 'rail-x' | 'rail-y'
+      let bestBall = null;
+      let bestRailNormal = null;
+      // ball intersections
+      for (const b of balls) {
+        if (b.pocketed) continue;
+        if (b.num === 0) continue; // skip cue
+        // ray-circle intersection: ray (px,py)+t*(dx,dy) vs circle center b, radius (b.r+cue.r)
+        const ox = px - b.x;
+        const oy = py - b.y;
+        const rsum = b.r + cue.r;
+        const A = dx*dx + dy*dy; // 1
+        const B = 2*(ox*dx + oy*dy);
+        const C = ox*ox + oy*oy - rsum*rsum;
+        const disc = B*B - 4*A*C;
+        if (disc < 0) continue;
+        const sq = Math.sqrt(disc);
+        const t1 = (-B - sq)/(2*A);
+        if (t1 > 0.001 && t1 < bestT) {
+          bestT = t1;
+          bestKind = "ball";
+          bestBall = b;
+        }
+      }
+      // rail intersections (treat as full rectangle 0..PLAY_W, 0..PLAY_H, shrunk by cue.r)
+      const minX = cue.r, maxX = PLAY_W - cue.r;
+      const minY = cue.r, maxY = PLAY_H - cue.r;
+      if (dx > 0) {
+        const t = (maxX - px)/dx;
+        if (t > 0.001 && t < bestT) { bestT = t; bestKind = "rail-x"; bestRailNormal = [-1, 0]; bestBall = null; }
+      } else if (dx < 0) {
+        const t = (minX - px)/dx;
+        if (t > 0.001 && t < bestT) { bestT = t; bestKind = "rail-x"; bestRailNormal = [1, 0]; bestBall = null; }
+      }
+      if (dy > 0) {
+        const t = (maxY - py)/dy;
+        if (t > 0.001 && t < bestT) { bestT = t; bestKind = "rail-y"; bestRailNormal = [0, -1]; bestBall = null; }
+      } else if (dy < 0) {
+        const t = (minY - py)/dy;
+        if (t > 0.001 && t < bestT) { bestT = t; bestKind = "rail-y"; bestRailNormal = [0, 1]; bestBall = null; }
+      }
+      if (!isFinite(bestT)) break;
+      const ex = px + dx * bestT;
+      const ey = py + dy * bestT;
+      segments.push({ x1: px, y1: py, x2: ex, y2: ey });
+      traveled += bestT;
+      if (bestKind === "ball") {
+        // compute ghost ball position (cue at moment of contact) and predicted object dir
+        const ghostX = ex, ghostY = ey;
+        const nx = (bestBall.x - ghostX);
+        const ny = (bestBall.y - ghostY);
+        const nl = Math.hypot(nx, ny) || 1;
+        impact = {
+          ball: bestBall,
+          ghostX, ghostY,
+          objDirX: nx/nl, objDirY: ny/nl,
+        };
+        break;
+      }
+      // reflect off rail
+      if (bouncesLeft <= 0) break;
+      bouncesLeft--;
+      px = ex; py = ey;
+      if (bestKind === "rail-x") dx = -dx;
+      else if (bestKind === "rail-y") dy = -dy;
+    }
+    return { segments, impact };
+  }
+
+  // Apply a strike to the cue ball.
+  // power: 0..1, dir: unit vector, spin: {side: -1..1, vertical: -1..1}
+  function strikeCueBall(cue, dirX, dirY, power, spin) {
+    const MAX_SPEED = 2400; // px/s at full power
+    const sp = power * MAX_SPEED;
+    cue.vx = dirX * sp;
+    cue.vy = dirY * sp;
+    // Side spin: tilt the velocity slightly perpendicular to dir
+    // (simplified — real english is more complex)
+    if (spin && spin.side) {
+      const px = -dirY, py = dirX;
+      cue.vx += px * spin.side * sp * 0.06;
+      cue.vy += py * spin.side * sp * 0.06;
+    }
+    cue.spin = spin || { side: 0, vertical: 0 };
+  }
+
+  window.PoolPhysics = {
+    PLAY_W, PLAY_H, BALL_R, POCKETS,
+    BALL_COLORS,
+    makeBall, makeRack,
+    step, allStopped,
+    predictAim,
+    strikeCueBall,
+  };
+})();
+
+</script>
+  <script>
+// sounds.js — WebAudio SFX for the pool game (no external assets)
+(function () {
+  let ctx = null;
+  let muted = false;
+
+  function ensureCtx() {
+    if (!ctx) {
+      try {
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+      } catch (e) { ctx = null; }
+    }
+    if (ctx && ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+
+  // sharp click for ball-ball collision; intensity 0..1
+  function ballHit(intensity) {
+    const c = ensureCtx(); if (!c || muted) return;
+    const t = c.currentTime;
+    const vol = Math.min(1, 0.15 + intensity * 0.55);
+    // burst of noise + a high tone
+    const buf = c.createBuffer(1, 1024, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < 1024; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / 90);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+    g.gain.value = vol * 0.55;
+    const bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 2200 + intensity * 1800;
+    bp.Q.value = 1.4;
+    src.connect(bp).connect(g).connect(c.destination);
+    src.start(t);
+
+    const osc = c.createOscillator();
+    const og = c.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(900 + intensity * 800, t);
+    osc.frequency.exponentialRampToValueAtTime(120, t + 0.08);
+    og.gain.setValueAtTime(vol * 0.35, t);
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    osc.connect(og).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + 0.14);
+  }
+
+  // soft thud for cushion bounce
+  function rail(intensity) {
+    const c = ensureCtx(); if (!c || muted) return;
+    const t = c.currentTime;
+    const vol = Math.min(0.7, 0.1 + intensity * 0.45);
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(180, t);
+    osc.frequency.exponentialRampToValueAtTime(60, t + 0.08);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    osc.connect(g).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + 0.14);
+  }
+
+  // deep pocket thud
+  function pocket() {
+    const c = ensureCtx(); if (!c || muted) return;
+    const t = c.currentTime;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(220, t);
+    osc.frequency.exponentialRampToValueAtTime(45, t + 0.32);
+    g.gain.setValueAtTime(0.55, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+    osc.connect(g).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + 0.5);
+
+    // little rattle
+    setTimeout(() => {
+      const t2 = c.currentTime;
+      const buf = c.createBuffer(1, 2048, c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < 2048; i++) data[i] = (Math.random()*2-1) * Math.exp(-i/300);
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const g2 = c.createGain(); g2.gain.value = 0.18;
+      const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 600; bp.Q.value = 1.2;
+      src.connect(bp).connect(g2).connect(c.destination);
+      src.start(t2);
+    }, 70);
+  }
+
+  // cue tip strike — short woody click
+  function cueStrike(power) {
+    const c = ensureCtx(); if (!c || muted) return;
+    const t = c.currentTime;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(280, t);
+    osc.frequency.exponentialRampToValueAtTime(80, t + 0.05);
+    g.gain.setValueAtTime(Math.min(0.55, 0.15 + power*0.4), t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+    osc.connect(g).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + 0.1);
+
+    // little high transient
+    const o2 = c.createOscillator();
+    const g2 = c.createGain();
+    o2.type = "triangle";
+    o2.frequency.setValueAtTime(1800, t);
+    o2.frequency.exponentialRampToValueAtTime(700, t + 0.04);
+    g2.gain.setValueAtTime(0.18, t);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    o2.connect(g2).connect(c.destination);
+    o2.start(t);
+    o2.stop(t + 0.06);
+  }
+
+  function win() {
+    const c = ensureCtx(); if (!c || muted) return;
+    const t = c.currentTime;
+    [0, 0.12, 0.24].forEach((d, i) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = "sine";
+      const f = [523, 659, 784][i];
+      osc.frequency.setValueAtTime(f, t + d);
+      g.gain.setValueAtTime(0.0, t + d);
+      g.gain.linearRampToValueAtTime(0.35, t + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.4);
+      osc.connect(g).connect(c.destination);
+      osc.start(t + d);
+      osc.stop(t + d + 0.45);
+    });
+  }
+  function lose() {
+    const c = ensureCtx(); if (!c || muted) return;
+    const t = c.currentTime;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(400, t);
+    osc.frequency.exponentialRampToValueAtTime(120, t + 0.7);
+    g.gain.setValueAtTime(0.3, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+    osc.connect(g).connect(c.destination);
+    osc.start(t);
+    osc.stop(t + 0.9);
+  }
+
+  window.PoolSounds = {
+    init: ensureCtx,
+    ballHit, rail, pocket, cueStrike, win, lose,
+    setMuted: (m) => { muted = !!m; },
+    isMuted: () => muted,
+  };
+})();
+
+</script>
+  <script>
+// renderer.js — draws the table, balls, cue, aim line on a 2D canvas
+(function () {
+  const { PLAY_W, PLAY_H, BALL_R, POCKETS } = window.PoolPhysics;
+  const RAIL = 48;          // rail (cushion) thickness
+  const WOOD = 36;          // outer wood frame thickness
+  const W = PLAY_W + (RAIL + WOOD) * 2;
+  const H = PLAY_H + (RAIL + WOOD) * 2;
+
+  function drawTable(ctx, opts) {
+    const feltColor = opts.feltColor || "#1d6b3a";
+    const woodColor = opts.woodColor || "#3a2316";
+
+    // outer wood frame
+    const grd = ctx.createLinearGradient(0, 0, 0, H);
+    grd.addColorStop(0, shade(woodColor, 1.18));
+    grd.addColorStop(0.5, woodColor);
+    grd.addColorStop(1, shade(woodColor, 0.7));
+    ctx.fillStyle = grd;
+    roundRect(ctx, 0, 0, W, H, 26);
+    ctx.fill();
+
+    // wood inner darker bevel
+    ctx.fillStyle = shade(woodColor, 0.55);
+    roundRect(ctx, WOOD - 6, WOOD - 6, W - (WOOD - 6)*2, H - (WOOD - 6)*2, 16);
+    ctx.fill();
+
+    // rail (cushion) — slightly raised
+    const railOuterX = WOOD;
+    const railOuterY = WOOD;
+    const railOuterW = W - WOOD * 2;
+    const railOuterH = H - WOOD * 2;
+
+    // cushion base
+    const railGrd = ctx.createLinearGradient(0, railOuterY, 0, railOuterY + railOuterH);
+    railGrd.addColorStop(0, shade(feltColor, 1.25));
+    railGrd.addColorStop(0.5, shade(feltColor, 1.05));
+    railGrd.addColorStop(1, shade(feltColor, 0.75));
+    ctx.fillStyle = railGrd;
+    roundRect(ctx, railOuterX, railOuterY, railOuterW, railOuterH, 12);
+    ctx.fill();
+
+    // playing surface (felt)
+    ctx.save();
+    ctx.translate(WOOD + RAIL, WOOD + RAIL);
+    // felt base
+    ctx.fillStyle = feltColor;
+    ctx.fillRect(0, 0, PLAY_W, PLAY_H);
+    // felt subtle texture: vignette
+    const vg = ctx.createRadialGradient(PLAY_W/2, PLAY_H/2, PLAY_H*0.2, PLAY_W/2, PLAY_H/2, PLAY_W*0.65);
+    vg.addColorStop(0, "rgba(255,255,255,0.10)");
+    vg.addColorStop(1, "rgba(0,0,0,0.35)");
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, PLAY_W, PLAY_H);
+
+    // head string line + spots
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(PLAY_W * 0.25, 0);
+    ctx.lineTo(PLAY_W * 0.25, PLAY_H);
+    ctx.stroke();
+    // head spot + foot spot
+    ctx.fillStyle = "rgba(255,255,255,0.18)";
+    [PLAY_W * 0.25, PLAY_W * 0.75].forEach(x => {
+      ctx.beginPath();
+      ctx.arc(x, PLAY_H/2, 2.2, 0, Math.PI*2);
+      ctx.fill();
+    });
+
+    ctx.restore();
+
+    // diamond markers on the rail
+    ctx.fillStyle = "rgba(245,235,210,0.85)";
+    const dCx = WOOD + RAIL/2;
+    const drawDiamond = (cx, cy) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 3);
+      ctx.lineTo(cx + 3, cy);
+      ctx.lineTo(cx, cy + 3);
+      ctx.lineTo(cx - 3, cy);
+      ctx.closePath();
+      ctx.fill();
+    };
+    // top + bottom rail diamonds (1/4, 1/2, 3/4, plus 1/8, 3/8, 5/8, 7/8)
+    const fracs = [1/8, 2/8, 3/8, 5/8, 6/8, 7/8];
+    fracs.forEach(f => {
+      const xx = WOOD + RAIL + PLAY_W * f;
+      drawDiamond(xx, WOOD + RAIL/2);
+      drawDiamond(xx, H - WOOD - RAIL/2);
+    });
+    const fracsY = [1/4, 2/4, 3/4];
+    fracsY.forEach(f => {
+      const yy = WOOD + RAIL + PLAY_H * f;
+      drawDiamond(WOOD + RAIL/2, yy);
+      drawDiamond(W - WOOD - RAIL/2, yy);
+    });
+
+    // pockets (drawn in table-local coords)
+    ctx.save();
+    ctx.translate(WOOD + RAIL, WOOD + RAIL);
+    for (const p of POCKETS) {
+      // shadow ring
+      const pg = ctx.createRadialGradient(p.x, p.y, p.r * 0.2, p.x, p.y, p.r * 1.4);
+      pg.addColorStop(0, "#000");
+      pg.addColorStop(0.55, "#000");
+      pg.addColorStop(0.7, "rgba(0,0,0,0.5)");
+      pg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 1.35, 0, Math.PI*2);
+      ctx.fill();
+      // inner black hole
+      ctx.fillStyle = "#080808";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 0.85, 0, Math.PI*2);
+      ctx.fill();
+      // small highlight rim
+      ctx.strokeStyle = "rgba(255,255,255,0.07)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * 0.88, -Math.PI*0.7, -Math.PI*0.2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBalls(ctx, balls, ballScale = 1) {
+    ctx.save();
+    ctx.translate(WOOD + RAIL, WOOD + RAIL);
+    for (const b of balls) {
+      if (b.pocketed) continue;
+      drawBall(ctx, b, ballScale);
+    }
+    ctx.restore();
+  }
+
+  function drawBall(ctx, b, scale = 1) {
+    const r = b.r * scale;
+    // shadow
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(b.x + 2, b.y + 3.5, r * 0.96, r * 0.55, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // base sphere with radial light from upper-left
+    const lg = ctx.createRadialGradient(b.x - r*0.4, b.y - r*0.5, r*0.1, b.x, b.y, r*1.15);
+    if (b.num === 0) {
+      // cue ball
+      lg.addColorStop(0, "#ffffff");
+      lg.addColorStop(0.55, "#f0eee2");
+      lg.addColorStop(1, "#8a8678");
+    } else if (b.type === "stripe") {
+      // base white, stripe drawn on top
+      lg.addColorStop(0, "#ffffff");
+      lg.addColorStop(0.55, "#efece0");
+      lg.addColorStop(1, "#7a7565");
+    } else {
+      lg.addColorStop(0, shade(b.color, 1.45));
+      lg.addColorStop(0.4, shade(b.color, 1.05));
+      lg.addColorStop(1, shade(b.color, 0.55));
+    }
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, r, 0, Math.PI*2);
+    ctx.fill();
+
+    // stripe band
+    if (b.type === "stripe") {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, r, 0, Math.PI*2);
+      ctx.clip();
+      const sg = ctx.createLinearGradient(b.x, b.y - r*0.55, b.x, b.y + r*0.55);
+      sg.addColorStop(0, shade(b.color, 1.05));
+      sg.addColorStop(0.5, shade(b.color, 0.85));
+      sg.addColorStop(1, shade(b.color, 0.6));
+      ctx.fillStyle = sg;
+      ctx.fillRect(b.x - r, b.y - r*0.46, r*2, r*0.92);
+      ctx.restore();
+    }
+
+    // number circle (white disc + number) — skip for cue ball
+    if (b.num !== 0) {
+      ctx.fillStyle = "#fafaf3";
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, r * 0.42, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = "#1a1a1a";
+      ctx.font = `${Math.round(r * 0.62)}px ui-sans-serif, system-ui, -apple-system, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(b.num), b.x, b.y + r * 0.03);
+    }
+
+    // specular highlight
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.beginPath();
+    ctx.ellipse(b.x - r*0.42, b.y - r*0.5, r*0.26, r*0.16, -0.4, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    ctx.beginPath();
+    ctx.ellipse(b.x - r*0.25, b.y - r*0.35, r*0.5, r*0.32, -0.4, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  function drawAim(ctx, cue, aimSegments, impact, opts) {
+    ctx.save();
+    ctx.translate(WOOD + RAIL, WOOD + RAIL);
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = "rgba(255,255,255,0.78)";
+    for (let i = 0; i < aimSegments.length; i++) {
+      const s = aimSegments[i];
+      if (i === 1) ctx.strokeStyle = "rgba(255,255,255,0.36)"; // bank line dimmer
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    // ghost ball at impact point
+    if (impact) {
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(impact.ghostX, impact.ghostY, cue.r, 0, Math.PI*2);
+      ctx.stroke();
+      // predicted object direction (short arrow)
+      const ob = impact.ball;
+      const len = 70;
+      ctx.strokeStyle = "rgba(255,200,120,0.85)";
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(ob.x, ob.y);
+      ctx.lineTo(ob.x + impact.objDirX * len, ob.y + impact.objDirY * len);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  function drawCueStick(ctx, cue, dirX, dirY, pullback, opts) {
+    // cue stick is drawn BEHIND the cue ball (opposite of aim direction).
+    // pullback in pixels.
+    ctx.save();
+    ctx.translate(WOOD + RAIL, WOOD + RAIL);
+    const dx = dirX, dy = dirY;
+    const gap = 6 + pullback;             // distance from ball
+    const length = 360;
+    const tipX = cue.x - dx * (cue.r + gap);
+    const tipY = cue.y - dy * (cue.r + gap);
+    const buttX = tipX - dx * length;
+    const buttY = tipY - dy * length;
+    // shadow
+    ctx.strokeStyle = "rgba(0,0,0,0.35)";
+    ctx.lineWidth = 7.5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(tipX + 2, tipY + 3);
+    ctx.lineTo(buttX + 2, buttY + 3);
+    ctx.stroke();
+    // wood shaft (tapered: tip thinner than butt) — approximate with two-stop gradient
+    const wg = ctx.createLinearGradient(tipX, tipY, buttX, buttY);
+    wg.addColorStop(0, "#f5d99a");
+    wg.addColorStop(0.15, "#e1bb6f");
+    wg.addColorStop(0.55, "#9a6a36");
+    wg.addColorStop(1, "#4d2a14");
+    ctx.strokeStyle = wg;
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.lineTo(buttX, buttY);
+    ctx.stroke();
+    // tip ferrule (white) + tip (blue)
+    const fX = tipX + dx * 0; // already at tip
+    ctx.strokeStyle = "#efe7d2";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(tipX + dx*0, tipY + dy*0);
+    ctx.lineTo(tipX + dx*6, tipY + dy*6);
+    ctx.stroke();
+    ctx.fillStyle = "#1a4a8a";
+    ctx.beginPath();
+    ctx.arc(tipX - dx*1.5, tipY - dy*1.5, 3.2, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPocketedTray(ctx, balls) {
+    // not used here, handled by React UI
+  }
+
+  // utility: lighten/darken a hex color by factor
+  function shade(hex, f) {
+    let h = hex.replace("#","");
+    if (h.length === 3) h = h.split("").map(c=>c+c).join("");
+    const r = Math.max(0, Math.min(255, Math.round(parseInt(h.slice(0,2),16) * f)));
+    const g = Math.max(0, Math.min(255, Math.round(parseInt(h.slice(2,4),16) * f)));
+    const b = Math.max(0, Math.min(255, Math.round(parseInt(h.slice(4,6),16) * f)));
+    return "#" + [r,g,b].map(v => v.toString(16).padStart(2,"0")).join("");
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x+r, y);
+    ctx.arcTo(x+w, y, x+w, y+h, r);
+    ctx.arcTo(x+w, y+h, x, y+h, r);
+    ctx.arcTo(x, y+h, x, y, r);
+    ctx.arcTo(x, y, x+w, y, r);
+    ctx.closePath();
+  }
+
+  window.PoolRenderer = {
+    W, H, RAIL, WOOD,
+    drawTable, drawBalls, drawBall, drawAim, drawCueStick,
+    shade,
+  };
+})();
+
+</script>
+  <script>
+// ai.js — simple billiards AI: pick a target ball, choose a pocket, compute the cut, add jitter.
+(function () {
+  const { PLAY_W, PLAY_H, BALL_R, POCKETS, predictAim } = window.PoolPhysics;
+
+  // skill: 0..1 (1 = perfect)
+  function planShot(balls, aiGroup, skill = 0.55) {
+    const cue = balls.find(b => b.num === 0 && !b.pocketed);
+    if (!cue) return null;
+    // determine legal targets
+    let legalNums;
+    if (!aiGroup) {
+      legalNums = balls.filter(b => !b.pocketed && b.num !== 0 && b.num !== 8).map(b=>b.num);
+    } else if (aiGroup === "solid") {
+      legalNums = balls.filter(b => !b.pocketed && b.num >= 1 && b.num <= 7).map(b=>b.num);
+    } else {
+      legalNums = balls.filter(b => !b.pocketed && b.num >= 9 && b.num <= 15).map(b=>b.num);
+    }
+    // if no group balls left, target 8-ball
+    let targetingEight = false;
+    if (legalNums.length === 0) {
+      legalNums = [8];
+      targetingEight = true;
+    }
+
+    let bestPlan = null;
+    let bestScore = -Infinity;
+
+    for (const num of legalNums) {
+      const target = balls.find(b => b.num === num && !b.pocketed);
+      if (!target) continue;
+      for (let pi = 0; pi < POCKETS.length; pi++) {
+        const pocket = POCKETS[pi];
+        // ghost ball position: target center pulled away from pocket by 2*r
+        const tpx = target.x - pocket.x;
+        const tpy = target.y - pocket.y;
+        const tpd = Math.hypot(tpx, tpy);
+        if (tpd < 1) continue;
+        const ghostX = target.x + (tpx / tpd) * (BALL_R * 2);
+        const ghostY = target.y + (tpy / tpd) * (BALL_R * 2);
+        // direction from cue to ghost
+        const dx = ghostX - cue.x;
+        const dy = ghostY - cue.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 1) continue;
+        const dirX = dx / dist, dirY = dy / dist;
+        // check the path from cue to ghost ball is clear of other balls
+        let clear = true;
+        for (const b of balls) {
+          if (b.pocketed) continue;
+          if (b === cue || b === target) continue;
+          // distance from b to segment cue->ghost
+          const ox = b.x - cue.x;
+          const oy = b.y - cue.y;
+          const t = Math.max(0, Math.min(dist, ox*dirX + oy*dirY));
+          const cx = cue.x + dirX * t;
+          const cy = cue.y + dirY * t;
+          const dd = Math.hypot(b.x - cx, b.y - cy);
+          if (dd < BALL_R * 2 + 1) { clear = false; break; }
+        }
+        if (!clear) continue;
+
+        // also check target -> pocket path is clear
+        const t2dx = pocket.x - target.x;
+        const t2dy = pocket.y - target.y;
+        const t2d = Math.hypot(t2dx, t2dy);
+        const t2nx = t2dx / t2d, t2ny = t2dy / t2d;
+        let clear2 = true;
+        for (const b of balls) {
+          if (b.pocketed) continue;
+          if (b === cue || b === target) continue;
+          const ox = b.x - target.x;
+          const oy = b.y - target.y;
+          const t = Math.max(0, Math.min(t2d, ox*t2nx + oy*t2ny));
+          const cx = target.x + t2nx * t;
+          const cy = target.y + t2ny * t;
+          const dd = Math.hypot(b.x - cx, b.y - cy);
+          if (dd < BALL_R * 2 + 1) { clear2 = false; break; }
+        }
+        if (!clear2) continue;
+
+        // cut angle: angle between cue->ghost and target->pocket. Smaller = easier.
+        const cosCut = (dirX * t2nx + dirY * t2ny);
+        if (cosCut < 0.15) continue; // sharper than ~80°: skip
+        // score: prefer closer target, closer pocket, smaller cut
+        const distScore = 1 / (1 + dist / 200);
+        const pocketScore = 1 / (1 + t2d / 200);
+        const cutScore = Math.pow(cosCut, 1.5);
+        const score = distScore * 0.6 + pocketScore * 0.4 + cutScore * 2;
+        if (score > bestScore) {
+          bestScore = score;
+          // compute power based on total travel distance
+          const travel = dist + t2d;
+          const power = Math.max(0.35, Math.min(0.85, 0.35 + travel / 1600));
+          bestPlan = {
+            target, pocket, dirX, dirY, power,
+            ghostX, ghostY, cosCut, targetingEight,
+          };
+        }
+      }
+    }
+    if (!bestPlan) {
+      // safety: hit any legal ball with low power, somewhat toward the center
+      for (const num of legalNums) {
+        const t = balls.find(b => b.num === num && !b.pocketed);
+        if (!t) continue;
+        const dx = t.x - cue.x, dy = t.y - cue.y;
+        const dl = Math.hypot(dx, dy) || 1;
+        return {
+          target: t, pocket: null,
+          dirX: dx/dl, dirY: dy/dl,
+          power: 0.42,
+          safety: true,
+          targetingEight,
+        };
+      }
+      return null;
+    }
+    // apply aim jitter based on skill
+    const miss = (1 - skill) * 0.04; // up to ~0.04 rad off
+    const jitter = (Math.random() * 2 - 1) * miss;
+    const c = Math.cos(jitter), s = Math.sin(jitter);
+    const nx = bestPlan.dirX * c - bestPlan.dirY * s;
+    const ny = bestPlan.dirX * s + bestPlan.dirY * c;
+    bestPlan.dirX = nx; bestPlan.dirY = ny;
+    // power jitter
+    bestPlan.power = Math.max(0.25, Math.min(0.95, bestPlan.power + (Math.random()*2-1) * (1-skill) * 0.12));
+    return bestPlan;
+  }
+
+  // Pick a placement for "ball in hand" — somewhere that gives a decent shot.
+  function pickBallInHandPos(balls, aiGroup) {
+    // try a few candidate positions on the head string, pick best
+    const candidates = [];
+    for (let yy = 60; yy <= PLAY_H - 60; yy += 50) {
+      for (let xx = 80; xx <= PLAY_W - 80; xx += 80) {
+        candidates.push({ x: xx, y: yy });
+      }
+    }
+    let bestScore = -Infinity;
+    let bestPos = { x: PLAY_W * 0.25, y: PLAY_H / 2 };
+    for (const c of candidates) {
+      // must not overlap any ball
+      let ok = true;
+      for (const b of balls) {
+        if (b.pocketed || b.num === 0) continue;
+        if (Math.hypot(b.x - c.x, b.y - c.y) < BALL_R * 2 + 1) { ok = false; break; }
+      }
+      if (!ok) continue;
+      // try this position as the cue position
+      const fake = balls.map(b => b.num === 0 ? { ...b, x: c.x, y: c.y } : b);
+      const plan = planShot(fake, aiGroup, 1.0);
+      if (plan && !plan.safety) {
+        if (plan.cosCut > bestScore) {
+          bestScore = plan.cosCut;
+          bestPos = c;
+        }
+      }
+    }
+    return bestPos;
+  }
+
+  window.PoolAI = { planShot, pickBallInHandPos };
+})();
+
+</script>
+
+  <script type="text/babel">
+
+// tweaks-panel.jsx
+// Reusable Tweaks shell + form-control helpers.
+//
+// Owns the host protocol (listens for __activate_edit_mode / __deactivate_edit_mode,
+// posts __edit_mode_available / __edit_mode_set_keys / __edit_mode_dismissed) so
+// individual prototypes don't re-roll it. Ships a consistent set of controls so you
+// don't hand-draw <input type="range">, segmented radios, steppers, etc.
+//
+// Usage (in an HTML file that loads React + Babel):
+//
+//   const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+//     "primaryColor": "#D97757",
+//     "palette": ["#D97757", "#29261b", "#f6f4ef"],
+//     "fontSize": 16,
+//     "density": "regular",
+//     "dark": false
+//   }/*EDITMODE-END*/;
+//
+//   function App() {
+//     const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+//     return (
+//       <div style={{ fontSize: t.fontSize, color: t.primaryColor }}>
+//         Hello
+//         <TweaksPanel>
+//           <TweakSection label="Typography" />
+//           <TweakSlider label="Font size" value={t.fontSize} min={10} max={32} unit="px"
+//                        onChange={(v) => setTweak('fontSize', v)} />
+//           <TweakRadio  label="Density" value={t.density}
+//                        options={['compact', 'regular', 'comfy']}
+//                        onChange={(v) => setTweak('density', v)} />
+//           <TweakSection label="Theme" />
+//           <TweakColor  label="Primary" value={t.primaryColor}
+//                        options={['#D97757', '#2A6FDB', '#1F8A5B', '#7A5AE0']}
+//                        onChange={(v) => setTweak('primaryColor', v)} />
+//           <TweakColor  label="Palette" value={t.palette}
+//                        options={[['#D97757', '#29261b', '#f6f4ef'],
+//                                  ['#475569', '#0f172a', '#f1f5f9']]}
+//                        onChange={(v) => setTweak('palette', v)} />
+//           <TweakToggle label="Dark mode" value={t.dark}
+//                        onChange={(v) => setTweak('dark', v)} />
+//         </TweaksPanel>
+//       </div>
+//     );
+//   }
+//
+// ─────────────────────────────────────────────────────────────────────────────
+
+const __TWEAKS_STYLE = `
+  .twk-panel{position:fixed;right:16px;bottom:16px;z-index:2147483646;width:280px;
+    max-height:calc(100vh - 32px);display:flex;flex-direction:column;
+    transform:scale(var(--dc-inv-zoom,1));transform-origin:bottom right;
+    background:rgba(250,249,247,.78);color:#29261b;
+    -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+    border:.5px solid rgba(255,255,255,.6);border-radius:14px;
+    box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 12px 40px rgba(0,0,0,.18);
+    font:11.5px/1.4 ui-sans-serif,system-ui,-apple-system,sans-serif;overflow:hidden}
+  .twk-hd{display:flex;align-items:center;justify-content:space-between;
+    padding:10px 8px 10px 14px;cursor:move;user-select:none}
+  .twk-hd b{font-size:12px;font-weight:600;letter-spacing:.01em}
+  .twk-x{appearance:none;border:0;background:transparent;color:rgba(41,38,27,.55);
+    width:22px;height:22px;border-radius:6px;cursor:default;font-size:13px;line-height:1}
+  .twk-x:hover{background:rgba(0,0,0,.06);color:#29261b}
+  .twk-body{padding:2px 14px 14px;display:flex;flex-direction:column;gap:10px;
+    overflow-y:auto;overflow-x:hidden;min-height:0;
+    scrollbar-width:thin;scrollbar-color:rgba(0,0,0,.15) transparent}
+  .twk-body::-webkit-scrollbar{width:8px}
+  .twk-body::-webkit-scrollbar-track{background:transparent;margin:2px}
+  .twk-body::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:4px;
+    border:2px solid transparent;background-clip:content-box}
+  .twk-body::-webkit-scrollbar-thumb:hover{background:rgba(0,0,0,.25);
+    border:2px solid transparent;background-clip:content-box}
+  .twk-row{display:flex;flex-direction:column;gap:5px}
+  .twk-row-h{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+  .twk-lbl{display:flex;justify-content:space-between;align-items:baseline;
+    color:rgba(41,38,27,.72)}
+  .twk-lbl>span:first-child{font-weight:500}
+  .twk-val{color:rgba(41,38,27,.5);font-variant-numeric:tabular-nums}
+
+  .twk-sect{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    color:rgba(41,38,27,.45);padding:10px 0 0}
+  .twk-sect:first-child{padding-top:0}
+
+  .twk-field{appearance:none;box-sizing:border-box;width:100%;min-width:0;height:26px;padding:0 8px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:7px;
+    background:rgba(255,255,255,.6);color:inherit;font:inherit;outline:none}
+  .twk-field:focus{border-color:rgba(0,0,0,.25);background:rgba(255,255,255,.85)}
+  select.twk-field{padding-right:22px;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='rgba(0,0,0,.5)' d='M0 0h10L5 6z'/></svg>");
+    background-repeat:no-repeat;background-position:right 8px center}
+
+  .twk-slider{appearance:none;-webkit-appearance:none;width:100%;height:4px;margin:6px 0;
+    border-radius:999px;background:rgba(0,0,0,.12);outline:none}
+  .twk-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
+    width:14px;height:14px;border-radius:50%;background:#fff;
+    border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+  .twk-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;
+    background:#fff;border:.5px solid rgba(0,0,0,.12);box-shadow:0 1px 3px rgba(0,0,0,.2);cursor:default}
+
+  .twk-seg{position:relative;display:flex;padding:2px;border-radius:8px;
+    background:rgba(0,0,0,.06);user-select:none}
+  .twk-seg-thumb{position:absolute;top:2px;bottom:2px;border-radius:6px;
+    background:rgba(255,255,255,.9);box-shadow:0 1px 2px rgba(0,0,0,.12);
+    transition:left .15s cubic-bezier(.3,.7,.4,1),width .15s}
+  .twk-seg.dragging .twk-seg-thumb{transition:none}
+  .twk-seg button{appearance:none;position:relative;z-index:1;flex:1;border:0;
+    background:transparent;color:inherit;font:inherit;font-weight:500;min-height:22px;
+    border-radius:6px;cursor:default;padding:4px 6px;line-height:1.2;
+    overflow-wrap:anywhere}
+
+  .twk-toggle{position:relative;width:32px;height:18px;border:0;border-radius:999px;
+    background:rgba(0,0,0,.15);transition:background .15s;cursor:default;padding:0}
+  .twk-toggle[data-on="1"]{background:#34c759}
+  .twk-toggle i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+  .twk-toggle[data-on="1"] i{transform:translateX(14px)}
+
+  .twk-num{display:flex;align-items:center;box-sizing:border-box;min-width:0;height:26px;padding:0 0 0 8px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:7px;background:rgba(255,255,255,.6)}
+  .twk-num-lbl{font-weight:500;color:rgba(41,38,27,.6);cursor:ew-resize;
+    user-select:none;padding-right:8px}
+  .twk-num input{flex:1;min-width:0;height:100%;border:0;background:transparent;
+    font:inherit;font-variant-numeric:tabular-nums;text-align:right;padding:0 8px 0 0;
+    outline:none;color:inherit;-moz-appearance:textfield}
+  .twk-num input::-webkit-inner-spin-button,.twk-num input::-webkit-outer-spin-button{
+    -webkit-appearance:none;margin:0}
+  .twk-num-unit{padding-right:8px;color:rgba(41,38,27,.45)}
+
+  .twk-btn{appearance:none;height:26px;padding:0 12px;border:0;border-radius:7px;
+    background:rgba(0,0,0,.78);color:#fff;font:inherit;font-weight:500;cursor:default}
+  .twk-btn:hover{background:rgba(0,0,0,.88)}
+  .twk-btn.secondary{background:rgba(0,0,0,.06);color:inherit}
+  .twk-btn.secondary:hover{background:rgba(0,0,0,.1)}
+
+  .twk-swatch{appearance:none;-webkit-appearance:none;width:56px;height:22px;
+    border:.5px solid rgba(0,0,0,.1);border-radius:6px;padding:0;cursor:default;
+    background:transparent;flex-shrink:0}
+  .twk-swatch::-webkit-color-swatch-wrapper{padding:0}
+  .twk-swatch::-webkit-color-swatch{border:0;border-radius:5.5px}
+  .twk-swatch::-moz-color-swatch{border:0;border-radius:5.5px}
+
+  .twk-chips{display:flex;gap:6px}
+  .twk-chip{position:relative;appearance:none;flex:1;min-width:0;height:46px;
+    padding:0;border:0;border-radius:6px;overflow:hidden;cursor:default;
+    box-shadow:0 0 0 .5px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.06);
+    transition:transform .12s cubic-bezier(.3,.7,.4,1),box-shadow .12s}
+  .twk-chip:hover{transform:translateY(-1px);
+    box-shadow:0 0 0 .5px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.12)}
+  .twk-chip[data-on="1"]{box-shadow:0 0 0 1.5px rgba(0,0,0,.85),
+    0 2px 6px rgba(0,0,0,.15)}
+  .twk-chip>span{position:absolute;top:0;bottom:0;right:0;width:34%;
+    display:flex;flex-direction:column;box-shadow:-1px 0 0 rgba(0,0,0,.1)}
+  .twk-chip>span>i{flex:1;box-shadow:0 -1px 0 rgba(0,0,0,.1)}
+  .twk-chip>span>i:first-child{box-shadow:none}
+  .twk-chip svg{position:absolute;top:6px;left:6px;width:13px;height:13px;
+    filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+`;
+
+// ── useTweaks ───────────────────────────────────────────────────────────────
+// Single source of truth for tweak values. setTweak persists via the host
+// (__edit_mode_set_keys → host rewrites the EDITMODE block on disk).
+function useTweaks(defaults) {
+  const [values, setValues] = React.useState(defaults);
+  // Accepts either setTweak('key', value) or setTweak({ key: value, ... }) so a
+  // useState-style call doesn't write a "[object Object]" key into the persisted
+  // JSON block.
+  const setTweak = React.useCallback((keyOrEdits, val) => {
+    const edits = typeof keyOrEdits === 'object' && keyOrEdits !== null
+      ? keyOrEdits : { [keyOrEdits]: val };
+    setValues((prev) => ({ ...prev, ...edits }));
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits }, '*');
+    // Same-window signal so in-page listeners (deck-stage rail thumbnails)
+    // can react — the parent message only reaches the host, not peers.
+    window.dispatchEvent(new CustomEvent('tweakchange', { detail: edits }));
+  }, []);
+  return [values, setTweak];
+}
+
+// ── TweaksPanel ─────────────────────────────────────────────────────────────
+// Floating shell. Registers the protocol listener BEFORE announcing
+// availability — if the announce ran first, the host's activate could land
+// before our handler exists and the toolbar toggle would silently no-op.
+// The close button posts __edit_mode_dismissed so the host's toolbar toggle
+// flips off in lockstep; the host echoes __deactivate_edit_mode back which
+// is what actually hides the panel.
+function TweaksPanel({ title = 'Tweaks', noDeckControls = false, children }) {
+  const [open, setOpen] = React.useState(false);
+  const dragRef = React.useRef(null);
+  // Auto-inject a rail toggle when a <deck-stage> is on the page. The
+  // toggle drives the deck's per-viewer _railVisible via window message;
+  // state is mirrored from the same localStorage key the deck reads so
+  // the control reflects reality across reloads. The mechanism is the
+  // message — authors who want custom placement can post it directly
+  // and pass noDeckControls to suppress this one.
+  const hasDeckStage = React.useMemo(
+    () => typeof document !== 'undefined' && !!document.querySelector('deck-stage'),
+    [],
+  );
+  // deck-stage enables its rail in connectedCallback, but this panel can
+  // mount before that element has upgraded. The initial read catches the
+  // common case; the listener covers mounting first. (Older deck-stage.js
+  // copies still wait for the host's __omelette_rail_enabled postMessage —
+  // same listener handles those.)
+  const [railEnabled, setRailEnabled] = React.useState(
+    () => hasDeckStage && !!document.querySelector('deck-stage')?._railEnabled,
+  );
+  React.useEffect(() => {
+    if (!hasDeckStage || railEnabled) return undefined;
+    const onMsg = (e) => {
+      if (e.data && e.data.type === '__omelette_rail_enabled') setRailEnabled(true);
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [hasDeckStage, railEnabled]);
+  const [railVisible, setRailVisible] = React.useState(() => {
+    try { return localStorage.getItem('deck-stage.railVisible') !== '0'; } catch (e) { return true; }
+  });
+  const toggleRail = (on) => {
+    setRailVisible(on);
+    window.postMessage({ type: '__deck_rail_visible', on }, '*');
+  };
+  const offsetRef = React.useRef({ x: 16, y: 16 });
+  const PAD = 16;
+
+  const clampToViewport = React.useCallback(() => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const w = panel.offsetWidth, h = panel.offsetHeight;
+    const maxRight = Math.max(PAD, window.innerWidth - w - PAD);
+    const maxBottom = Math.max(PAD, window.innerHeight - h - PAD);
+    offsetRef.current = {
+      x: Math.min(maxRight, Math.max(PAD, offsetRef.current.x)),
+      y: Math.min(maxBottom, Math.max(PAD, offsetRef.current.y)),
+    };
+    panel.style.right = offsetRef.current.x + 'px';
+    panel.style.bottom = offsetRef.current.y + 'px';
+  }, []);
+
+  React.useEffect(() => {
+    if (!open) return;
+    clampToViewport();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', clampToViewport);
+      return () => window.removeEventListener('resize', clampToViewport);
+    }
+    const ro = new ResizeObserver(clampToViewport);
+    ro.observe(document.documentElement);
+    return () => ro.disconnect();
+  }, [open, clampToViewport]);
+
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      const t = e?.data?.type;
+      if (t === '__activate_edit_mode') setOpen(true);
+      else if (t === '__deactivate_edit_mode') setOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const dismiss = () => {
+    setOpen(false);
+    window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*');
+  };
+
+  const onDragStart = (e) => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const r = panel.getBoundingClientRect();
+    const sx = e.clientX, sy = e.clientY;
+    const startRight = window.innerWidth - r.right;
+    const startBottom = window.innerHeight - r.bottom;
+    const move = (ev) => {
+      offsetRef.current = {
+        x: startRight - (ev.clientX - sx),
+        y: startBottom - (ev.clientY - sy),
+      };
+      clampToViewport();
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  if (!open) return null;
+  return (
+    <>
+      <style>{__TWEAKS_STYLE}</style>
+      <div ref={dragRef} className="twk-panel" data-noncommentable=""
+           style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}>
+        <div className="twk-hd" onMouseDown={onDragStart}>
+          <b>{title}</b>
+          <button className="twk-x" aria-label="Close tweaks"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={dismiss}>✕</button>
+        </div>
+        <div className="twk-body">
+          {children}
+          {hasDeckStage && railEnabled && !noDeckControls && (
+            <TweakSection label="Deck">
+              <TweakToggle label="Thumbnail rail" value={railVisible} onChange={toggleRail} />
+            </TweakSection>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ── Layout helpers ──────────────────────────────────────────────────────────
+
+function TweakSection({ label, children }) {
+  return (
+    <>
+      <div className="twk-sect">{label}</div>
+      {children}
+    </>
+  );
+}
+
+function TweakRow({ label, value, children, inline = false }) {
+  return (
+    <div className={inline ? 'twk-row twk-row-h' : 'twk-row'}>
+      <div className="twk-lbl">
+        <span>{label}</span>
+        {value != null && <span className="twk-val">{value}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+// ── Controls ────────────────────────────────────────────────────────────────
+
+function TweakSlider({ label, value, min = 0, max = 100, step = 1, unit = '', onChange }) {
+  return (
+    <TweakRow label={label} value={`${value}${unit}`}>
+      <input type="range" className="twk-slider" min={min} max={max} step={step}
+             value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </TweakRow>
+  );
+}
+
+function TweakToggle({ label, value, onChange }) {
+  return (
+    <div className="twk-row twk-row-h">
+      <div className="twk-lbl"><span>{label}</span></div>
+      <button type="button" className="twk-toggle" data-on={value ? '1' : '0'}
+              role="switch" aria-checked={!!value}
+              onClick={() => onChange(!value)}><i /></button>
+    </div>
+  );
+}
+
+function TweakRadio({ label, value, options, onChange }) {
+  const trackRef = React.useRef(null);
+  const [dragging, setDragging] = React.useState(false);
+  // The active value is read by pointer-move handlers attached for the lifetime
+  // of a drag — ref it so a stale closure doesn't fire onChange for every move.
+  const valueRef = React.useRef(value);
+  valueRef.current = value;
+
+  // Segments wrap mid-word once per-segment width runs out. The track is
+  // ~248px (280 panel − 28 body pad − 4 seg pad), each button loses 12px
+  // to its own padding, and 11.5px system-ui averages ~6.3px/char — so 2
+  // options fit ~16 chars each, 3 fit ~10. Past that (or >3 options), fall
+  // back to a dropdown rather than wrap.
+  const labelLen = (o) => String(typeof o === 'object' ? o.label : o).length;
+  const maxLen = options.reduce((m, o) => Math.max(m, labelLen(o)), 0);
+  const fitsAsSegments = maxLen <= ({ 2: 16, 3: 10 }[options.length] ?? 0);
+  if (!fitsAsSegments) {
+    // <select> emits strings — map back to the original option value so the
+    // fallback stays type-preserving (numbers, booleans) like the segment path.
+    const resolve = (s) => {
+      const m = options.find((o) => String(typeof o === 'object' ? o.value : o) === s);
+      return m === undefined ? s : typeof m === 'object' ? m.value : m;
+    };
+    return <TweakSelect label={label} value={value} options={options}
+                        onChange={(s) => onChange(resolve(s))} />;
+  }
+  const opts = options.map((o) => (typeof o === 'object' ? o : { value: o, label: o }));
+  const idx = Math.max(0, opts.findIndex((o) => o.value === value));
+  const n = opts.length;
+
+  const segAt = (clientX) => {
+    const r = trackRef.current.getBoundingClientRect();
+    const inner = r.width - 4;
+    const i = Math.floor(((clientX - r.left - 2) / inner) * n);
+    return opts[Math.max(0, Math.min(n - 1, i))].value;
+  };
+
+  const onPointerDown = (e) => {
+    setDragging(true);
+    const v0 = segAt(e.clientX);
+    if (v0 !== valueRef.current) onChange(v0);
+    const move = (ev) => {
+      if (!trackRef.current) return;
+      const v = segAt(ev.clientX);
+      if (v !== valueRef.current) onChange(v);
+    };
+    const up = () => {
+      setDragging(false);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+
+  return (
+    <TweakRow label={label}>
+      <div ref={trackRef} role="radiogroup" onPointerDown={onPointerDown}
+           className={dragging ? 'twk-seg dragging' : 'twk-seg'}>
+        <div className="twk-seg-thumb"
+             style={{ left: `calc(2px + ${idx} * (100% - 4px) / ${n})`,
+                      width: `calc((100% - 4px) / ${n})` }} />
+        {opts.map((o) => (
+          <button key={o.value} type="button" role="radio" aria-checked={o.value === value}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </TweakRow>
+  );
+}
+
+function TweakSelect({ label, value, options, onChange }) {
+  return (
+    <TweakRow label={label}>
+      <select className="twk-field" value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => {
+          const v = typeof o === 'object' ? o.value : o;
+          const l = typeof o === 'object' ? o.label : o;
+          return <option key={v} value={v}>{l}</option>;
+        })}
+      </select>
+    </TweakRow>
+  );
+}
+
+function TweakText({ label, value, placeholder, onChange }) {
+  return (
+    <TweakRow label={label}>
+      <input className="twk-field" type="text" value={value} placeholder={placeholder}
+             onChange={(e) => onChange(e.target.value)} />
+    </TweakRow>
+  );
+}
+
+function TweakNumber({ label, value, min, max, step = 1, unit = '', onChange }) {
+  const clamp = (n) => {
+    if (min != null && n < min) return min;
+    if (max != null && n > max) return max;
+    return n;
+  };
+  const startRef = React.useRef({ x: 0, val: 0 });
+  const onScrubStart = (e) => {
+    e.preventDefault();
+    startRef.current = { x: e.clientX, val: value };
+    const decimals = (String(step).split('.')[1] || '').length;
+    const move = (ev) => {
+      const dx = ev.clientX - startRef.current.x;
+      const raw = startRef.current.val + dx * step;
+      const snapped = Math.round(raw / step) * step;
+      onChange(clamp(Number(snapped.toFixed(decimals))));
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  return (
+    <div className="twk-num">
+      <span className="twk-num-lbl" onPointerDown={onScrubStart}>{label}</span>
+      <input type="number" value={value} min={min} max={max} step={step}
+             onChange={(e) => onChange(clamp(Number(e.target.value)))} />
+      {unit && <span className="twk-num-unit">{unit}</span>}
+    </div>
+  );
+}
+
+// Relative-luminance contrast pick — checkmarks drawn over a swatch need to
+// read on both #111 and #fafafa without per-option configuration. Hex input
+// only (#rgb / #rrggbb); named or rgb()/hsl() colors fall through to "light".
+function __twkIsLight(hex) {
+  const h = String(hex).replace('#', '');
+  const x = h.length === 3 ? h.replace(/./g, (c) => c + c) : h.padEnd(6, '0');
+  const n = parseInt(x.slice(0, 6), 16);
+  if (Number.isNaN(n)) return true;
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return r * 299 + g * 587 + b * 114 > 148000;
+}
+
+const __TwkCheck = ({ light }) => (
+  <svg viewBox="0 0 14 14" aria-hidden="true">
+    <path d="M3 7.2 5.8 10 11 4.2" fill="none" strokeWidth="2.2"
+          strokeLinecap="round" strokeLinejoin="round"
+          stroke={light ? 'rgba(0,0,0,.78)' : '#fff'} />
+  </svg>
+);
+
+// TweakColor — curated color/palette picker. Each option is either a single
+// hex string or an array of 1-5 hex strings; the card adapts — a lone color
+// renders solid, a palette renders colors[0] as the hero (left ~2/3) with the
+// rest stacked in a sharp column on the right. onChange emits the
+// option in the shape it was passed (string stays string, array stays array).
+// Without options it falls back to the native color input for back-compat.
+function TweakColor({ label, value, options, onChange }) {
+  if (!options || !options.length) {
+    return (
+      <div className="twk-row twk-row-h">
+        <div className="twk-lbl"><span>{label}</span></div>
+        <input type="color" className="twk-swatch" value={value}
+               onChange={(e) => onChange(e.target.value)} />
+      </div>
+    );
+  }
+  // Native <input type=color> emits lowercase hex per the HTML spec, so
+  // compare case-insensitively. String() guards JSON.stringify(undefined),
+  // which returns the primitive undefined (no .toLowerCase).
+  const key = (o) => String(JSON.stringify(o)).toLowerCase();
+  const cur = key(value);
+  return (
+    <TweakRow label={label}>
+      <div className="twk-chips" role="radiogroup">
+        {options.map((o, i) => {
+          const colors = Array.isArray(o) ? o : [o];
+          const [hero, ...rest] = colors;
+          const sup = rest.slice(0, 4);
+          const on = key(o) === cur;
+          return (
+            <button key={i} type="button" className="twk-chip" role="radio"
+                    aria-checked={on} data-on={on ? '1' : '0'}
+                    aria-label={colors.join(', ')} title={colors.join(' · ')}
+                    style={{ background: hero }}
+                    onClick={() => onChange(o)}>
+              {sup.length > 0 && (
+                <span>
+                  {sup.map((c, j) => <i key={j} style={{ background: c }} />)}
+                </span>
+              )}
+              {on && <__TwkCheck light={__twkIsLight(hero)} />}
+            </button>
+          );
+        })}
+      </div>
+    </TweakRow>
+  );
+}
+
+function TweakButton({ label, onClick, secondary = false }) {
+  return (
+    <button type="button" className={secondary ? 'twk-btn secondary' : 'twk-btn'}
+            onClick={onClick}>{label}</button>
+  );
+}
+
+Object.assign(window, {
+  useTweaks, TweaksPanel, TweakSection, TweakRow,
+  TweakSlider, TweakToggle, TweakRadio, TweakSelect,
+  TweakText, TweakNumber, TweakColor, TweakButton,
+});
+
+</script>
+  <script type="text/babel">
+// ui.jsx — Professional 8-Ball Pool UI Components
+const { useState: uiUseState, useEffect: uiUseEffect, useRef: uiUseRef, useCallback: uiUseCallback } = React;
+
+// ── Animated balls background ──────────────────────────────────
+function MenuBallsCanvas() {
+  const ref = uiUseRef(null);
+  uiUseEffect(() => {
+    const cvs = ref.current;
+    if (!cvs) return;
+    const resize = () => { cvs.width = cvs.offsetWidth; cvs.height = cvs.offsetHeight; };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const COLORS = ["#f3c318","#1b4fa3","#c9302a","#4a2a6b","#d96d2a","#1f6b3a","#7a2a1c","#101010","#f3c318","#1b4fa3","#c9302a"];
+    const NUMS   = [1,2,3,4,5,6,7,8,9,10,11];
+    const balls  = COLORS.map((color, i) => ({
+      x: 80 + Math.random() * (cvs.width - 160),
+      y: 80 + Math.random() * (cvs.height - 160),
+      vx: (Math.random() - 0.5) * 55,
+      vy: (Math.random() - 0.5) * 55,
+      r: 22 + Math.random() * 10,
+      color, num: NUMS[i],
+      stripe: i >= 8,
+    }));
+
+    const ctx = cvs.getContext("2d");
+    let raf;
+    let last = performance.now();
+
+    function draw(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+
+      for (const b of balls) {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (b.x - b.r < 0)          { b.x = b.r;            b.vx = Math.abs(b.vx); }
+        if (b.x + b.r > cvs.width)   { b.x = cvs.width-b.r;  b.vx = -Math.abs(b.vx); }
+        if (b.y - b.r < 0)          { b.y = b.r;            b.vy = Math.abs(b.vy); }
+        if (b.y + b.r > cvs.height)  { b.y = cvs.height-b.r; b.vy = -Math.abs(b.vy); }
+
+        ctx.save();
+        ctx.globalAlpha = 0.18;
+        // shadow
+        ctx.fillStyle = "rgba(0,0,0,0.6)";
+        ctx.beginPath();
+        ctx.ellipse(b.x+2, b.y+4, b.r*0.95, b.r*0.48, 0, 0, Math.PI*2);
+        ctx.fill();
+        // ball body
+        ctx.globalAlpha = 0.22;
+        const g = ctx.createRadialGradient(b.x-b.r*0.38, b.y-b.r*0.45, b.r*0.08, b.x, b.y, b.r*1.1);
+        if (b.num === 8) {
+          g.addColorStop(0, "#888"); g.addColorStop(0.45, "#1a1a1a"); g.addColorStop(1, "#000");
+        } else if (b.stripe) {
+          g.addColorStop(0, "#fff"); g.addColorStop(0.5, "#eee"); g.addColorStop(1, "#999");
+        } else {
+          g.addColorStop(0, lightenHex(b.color, 1.5)); g.addColorStop(0.45, b.color); g.addColorStop(1, darkenHex(b.color, 0.4));
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+        ctx.fill();
+        // stripe band
+        if (b.stripe) {
+          ctx.globalAlpha = 0.22;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI*2);
+          ctx.clip();
+          ctx.fillStyle = b.color;
+          ctx.fillRect(b.x - b.r, b.y - b.r*0.44, b.r*2, b.r*0.88);
+          ctx.restore();
+        }
+        // specular
+        ctx.globalAlpha = 0.08;
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.ellipse(b.x-b.r*0.4, b.y-b.r*0.44, b.r*0.28, b.r*0.16, -0.4, 0, Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+      }
+      raf = requestAnimationFrame(draw);
+    }
+    raf = requestAnimationFrame(draw);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
+  }, []);
+  return <canvas ref={ref} className="menu-balls-canvas" />;
+}
+
+function lightenHex(hex, f) { return shadeHex(hex, f); }
+function darkenHex(hex, f)  { return shadeHex(hex, f); }
+function shadeHex(hex, f) {
+  let h = hex.replace("#","");
+  if (h.length===3) h=h.split("").map(c=>c+c).join("");
+  const r=Math.max(0,Math.min(255,Math.round(parseInt(h.slice(0,2),16)*f)));
+  const g=Math.max(0,Math.min(255,Math.round(parseInt(h.slice(2,4),16)*f)));
+  const b=Math.max(0,Math.min(255,Math.round(parseInt(h.slice(4,6),16)*f)));
+  return "#"+[r,g,b].map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+
+// ── Brand logo SVG ─────────────────────────────────────────────
+function BrandMark() {
+  return (
+    <svg viewBox="0 0 90 90" width="80" height="80">
+      <defs>
+        <radialGradient id="cueBallG" cx="0.35" cy="0.32" r="0.7">
+          <stop offset="0" stopColor="#fff"/>
+          <stop offset="0.6" stopColor="#efebda"/>
+          <stop offset="1" stopColor="#7a7565"/>
+        </radialGradient>
+        <radialGradient id="eightBallG" cx="0.35" cy="0.32" r="0.7">
+          <stop offset="0" stopColor="#5a5a5a"/>
+          <stop offset="0.5" stopColor="#1a1a1a"/>
+          <stop offset="1" stopColor="#000"/>
+        </radialGradient>
+        <filter id="ballGlow">
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+        </filter>
+      </defs>
+      <circle cx="30" cy="50" r="24" fill="url(#cueBallG)" filter="url(#ballGlow)"/>
+      <circle cx="58" cy="40" r="24" fill="url(#eightBallG)" filter="url(#ballGlow)"/>
+      <circle cx="58" cy="40" r="9" fill="#fafaf3"/>
+      <text x="58" y="44.5" textAnchor="middle" fontFamily="ui-sans-serif" fontWeight="800" fontSize="12" fill="#111">8</text>
+    </svg>
+  );
+}
+
+// ── Stars component ────────────────────────────────────────────
+function Stars({ count, total=3 }) {
+  return (
+    <div className="diff-stars">
+      {Array.from({length: total}, (_,i) => (
+        <svg key={i} className={"diff-star" + (i < count ? " on" : "")} viewBox="0 0 14 14">
+          <polygon points="7,1 8.8,5.4 13.5,5.8 10,9 11.1,13.7 7,11.2 2.9,13.7 4,9 0.5,5.8 5.2,5.4"
+            fill={i < count ? "#d6a536" : "rgba(255,255,255,0.25)"}/>
+        </svg>
+      ))}
+    </div>
+  );
+}
+
+// ── Menu Screen ────────────────────────────────────────────────
+function MenuScreen({ onStartAI, onStart2P }) {
+  const [sub, setSub] = uiUseState("main"); // main | difficulty | rules
+  const [diff, setDiff] = uiUseState("medium");
+
+  return (
+    <div className="menu-screen">
+      <div className="menu-bg"/>
+      <MenuBallsCanvas/>
+      <div className="menu-vignette"/>
+
+      {sub === "main" && (
+        <div className="menu-content screen-enter">
+          <div className="brand">
+            <div className="brand-mark"><BrandMark/></div>
+            <h1>BİLARDO</h1>
+            <p className="tagline">8 Ball · Klasik Salon</p>
+          </div>
+
+          <div className="mode-buttons">
+            <button className="mode-btn" onClick={() => setSub("difficulty")}>
+              <svg className="mode-btn-icon" viewBox="0 0 52 52">
+                <circle cx="22" cy="30" r="16" fill="#1d6b3a" opacity="0.4"/>
+                <circle cx="22" cy="30" r="14" fill="none" stroke="#2a8a4a" strokeWidth="1.5"/>
+                <circle cx="22" cy="30" r="6" fill="#1f6b3a" stroke="rgba(255,255,255,0.3)" strokeWidth="0.5"/>
+                <text x="22" y="33.5" textAnchor="middle" fill="white" fontSize="9" fontWeight="700" fontFamily="ui-sans-serif">AI</text>
+                <circle cx="36" cy="20" r="12" fill="#101010" opacity="0.9"/>
+                <circle cx="36" cy="20" r="5" fill="#fafaf3"/>
+                <text x="36" y="23.5" textAnchor="middle" fill="#111" fontSize="8" fontWeight="800" fontFamily="ui-sans-serif">8</text>
+              </svg>
+              <div className="mode-btn-title">VS AI</div>
+              <div className="mode-btn-sub">Yapay Zekaya Karşı</div>
+            </button>
+
+            <button className="mode-btn" onClick={() => onStart2P()}>
+              <svg className="mode-btn-icon" viewBox="0 0 52 52">
+                <circle cx="16" cy="30" r="13" fill="#1b4fa3" opacity="0.85"/>
+                <circle cx="16" cy="30" r="5" fill="#fafaf3"/>
+                <text x="16" y="33.5" textAnchor="middle" fill="#111" fontSize="8" fontWeight="700" fontFamily="ui-sans-serif">1</text>
+                <circle cx="36" cy="30" r="13" fill="#c9302a" opacity="0.85"/>
+                <circle cx="36" cy="30" r="5" fill="#fafaf3"/>
+                <text x="36" y="33.5" textAnchor="middle" fill="#111" fontSize="8" fontWeight="700" fontFamily="ui-sans-serif">2</text>
+              </svg>
+              <div className="mode-btn-title">2 OYUNCU</div>
+              <div className="mode-btn-sub">Aynı Ekranda</div>
+            </button>
+          </div>
+
+          <div className="menu-nav">
+            <button className="menu-nav-btn" onClick={() => setSub("rules")}>Nasıl Oynanır?</button>
+            <button className="menu-nav-btn" onClick={() => window.parent.postMessage({type:'__activate_edit_mode'},'*')}>Ayarlar</button>
+          </div>
+
+          <div className="menu-hint" style={{fontSize:12,color:'var(--ink-soft)',lineHeight:1.9,textAlign:'center'}}>
+            <div><kbd>Fare</kbd> nişan al · <kbd>Basılı tut + geri çek</kbd> güç · <kbd>Bırak</kbd> vur</div>
+            <div>Veya <kbd>Space</kbd> bas ve bırak · <kbd>Esc</kbd> menüye dön</div>
+          </div>
+        </div>
+      )}
+
+      {sub === "difficulty" && (
+        <div className="diff-screen screen-enter">
+          <div className="screen-title">Zorluk Seç</div>
+          <div className="diff-cards">
+            {[
+              { id:"easy",   label:"KOLAY",  stars:1, desc:"Yeni başlayanlar için.\nAI çok hata yapar." },
+              { id:"medium", label:"ORTA",   stars:2, desc:"Dengeli bir mücadele.\nAI ara sıra hata yapar." },
+              { id:"hard",   label:"ZOR",    stars:3, desc:"Deneyimliler için.\nAI neredeyse hatasız oynar." },
+            ].map(d => (
+              <div key={d.id} className={"diff-card" + (diff===d.id ? " selected" : "")} onClick={() => setDiff(d.id)}>
+                <Stars count={d.stars}/>
+                <div className="diff-name">{d.label}</div>
+                <div className="diff-desc">{d.desc.split("\n").map((l,i)=><div key={i}>{l}</div>)}</div>
+              </div>
+            ))}
+          </div>
+          <div className="diff-actions">
+            <button className="btn-primary" onClick={() => onStartAI(diff)}>
+              <span>OYNA</span>
+              <span className="btn-sub">AI'ya karşı — {diff==="easy"?"Kolay":diff==="medium"?"Orta":"Zor"}</span>
+            </button>
+            <button className="btn-ghost" onClick={() => setSub("main")}>Geri</button>
+          </div>
+        </div>
+      )}
+
+      {sub === "rules" && (
+        <div className="rules-screen screen-enter">
+          <div className="screen-title">Nasıl Oynanır?</div>
+          <div className="rules-card">
+            <h3>Temel Kurallar</h3>
+            <ul>
+              <li>Açılış vuruşunda 8'i cebe atmak otomatik kazandırmaz — top yeniden dizilir</li>
+              <li>İlk cebe atılan topun türü (solid 1–7 veya stripe 9–15) senin grubunu belirler</li>
+              <li>Her vuruşta önce kendi grubundan birine vurmalısın — yoksa faul</li>
+              <li>Beyaz topu cebe atarsan faul → rakibe "top elinde" hakkı</li>
+              <li>Kendi grubundaki tüm topları ceple, ardından 8'i at → kazanırsın</li>
+              <li>8'i sırası gelmeden veya beyazla birlikte atarsan kaybedersin</li>
+            </ul>
+          </div>
+          <div className="rules-card">
+            <h3>Kontroller</h3>
+            <ul>
+              <li><strong>Nişan:</strong> Fareyi hareket ettir — uyum çizgisi gösterir</li>
+              <li><strong>Güç:</strong> Tıkla ve geri çek (uzak = güçlü) veya Space basılı tut</li>
+              <li><strong>Spin:</strong> Sağ paneldeki beyaz topa tıkla (üst/alt/sol/sağ)</li>
+              <li><strong>Top koy:</strong> Faul sonrası tıkla → topu yerleştir → tekrar tıkla</li>
+              <li><strong>Esc:</strong> Menüye dön</li>
+            </ul>
+          </div>
+          <button className="btn-ghost" onClick={() => setSub("main")}>Ana Menüye Dön</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Game Over Screen ───────────────────────────────────────────
+function GameOverScreen({ winner, reason, matchScore, gameMode, playerNames, onRestart, onMenu }) {
+  const isWin = winner === "player" || winner === "p1";
+  const winnerName = playerNames[winner] || (isWin ? "OYUNCU" : "AI");
+  return (
+    <div className="gameover-screen">
+      <div className="menu-bg"><div className="menu-vignette"/></div>
+      <div className="gameover-card screen-enter">
+        <div className={"result-label " + (isWin ? "win" : "lose")}>
+          {isWin ? "KAZANDIN!" : gameMode === "2p" ? `${winnerName} KAZANDI!` : "KAYBETTİN"}
+        </div>
+
+        {isWin ? (
+          <svg viewBox="0 0 100 100" width="110" height="110">
+            <defs>
+              <radialGradient id="trophyG2" cx="0.4" cy="0.3" r="0.7">
+                <stop offset="0" stopColor="#ffe78a"/>
+                <stop offset="0.6" stopColor="#d6a536"/>
+                <stop offset="1" stopColor="#7a5818"/>
+              </radialGradient>
+            </defs>
+            <path d="M 30 20 L 70 20 L 68 50 Q 50 65 32 50 Z" fill="url(#trophyG2)"/>
+            <rect x="44" y="62" width="12" height="14" fill="url(#trophyG2)"/>
+            <rect x="36" y="76" width="28" height="6" rx="2" fill="url(#trophyG2)"/>
+            <path d="M 30 25 Q 18 30 22 45 Q 26 50 32 48" fill="none" stroke="#d6a536" strokeWidth="4"/>
+            <path d="M 70 25 Q 82 30 78 45 Q 74 50 68 48" fill="none" stroke="#d6a536" strokeWidth="4"/>
+          </svg>
+        ) : (
+          <svg viewBox="0 0 100 100" width="110" height="110">
+            <defs>
+              <radialGradient id="eight3" cx="0.35" cy="0.3" r="0.7">
+                <stop offset="0" stopColor="#5a5a5a"/>
+                <stop offset="0.5" stopColor="#1a1a1a"/>
+                <stop offset="1" stopColor="#000"/>
+              </radialGradient>
+            </defs>
+            <circle cx="50" cy="55" r="34" fill="url(#eight3)"/>
+            <circle cx="50" cy="55" r="13" fill="#fafaf3"/>
+            <text x="50" y="61" textAnchor="middle" fontFamily="ui-sans-serif" fontWeight="800" fontSize="18" fill="#111">8</text>
+          </svg>
+        )}
+
+        <div className="result-reason">{reason}</div>
+
+        {matchScore && (
+          <div className="match-score-display">
+            <div className="ms-player">
+              <div className="ms-name">{playerNames.player || "OYUNCU"}</div>
+              <div className="ms-score">{matchScore.player}</div>
+            </div>
+            <div className="ms-sep">–</div>
+            <div className="ms-player">
+              <div className="ms-name">{playerNames.ai || (gameMode==="2p" ? "OYUNCU 2" : "AI")}</div>
+              <div className="ms-score">{matchScore.ai}</div>
+            </div>
+          </div>
+        )}
+
+        <div className="gameover-buttons">
+          <button className="btn-primary" onClick={onRestart}>Tekrar Oyna</button>
+          <button className="btn-ghost" onClick={onMenu}>Ana Menü</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Shot Timer ─────────────────────────────────────────────────
+function ShotTimer({ seconds, total = 45, active }) {
+  const radius = 11;
+  const circ = 2 * Math.PI * radius;
+  const ratio = Math.max(0, seconds / total);
+  const offset = circ * (1 - ratio);
+  const danger = seconds <= 10 && active;
+  const cls = "shot-timer" + (active ? " active" : "") + (danger ? " danger" : "");
+  return (
+    <div className={cls}>
+      <svg className="timer-ring" viewBox="0 0 28 28">
+        <circle className="timer-ring-bg" cx="14" cy="14" r={radius}/>
+        <circle className="timer-ring-fg" cx="14" cy="14" r={radius}
+          strokeDasharray={circ} strokeDashoffset={offset}
+          style={{stroke: danger ? "#ff6b4a" : active ? "var(--accent)" : "rgba(255,255,255,0.2)"}}/>
+      </svg>
+      <span style={{fontVariantNumeric:"tabular-nums"}}>{active ? seconds : "–"}</span>
+    </div>
+  );
+}
+
+// ── Topbar ─────────────────────────────────────────────────────
+function Topbar({ turn, groups, solidsLeft, stripesLeft, statusMsg, foul, matchScore, gameMode, difficulty, playerNames, timerSeconds, timerActive, onQuit }) {
+  const p1name = playerNames?.player || "OYUNCU";
+  const p2name = gameMode === "2p" ? (playerNames?.ai || "OYUNCU 2") : "AI";
+  const p1active = turn === "player";
+  const p2active = turn === "ai";
+
+  return (
+    <div className="topbar">
+      <div className={"player-card left"} data-active={p1active}>
+        <div className="player-name">{p1name}</div>
+        <div className="player-meta">
+          {groups.player ? (
+            <span className="group-pill" data-group={groups.player}>
+              {groups.player === "solid" ? "SOLID 1–7" : "STRIPE 9–15"}
+            </span>
+          ) : <span className="group-pill open">AÇIK MASA</span>}
+          <span className="balls-left">
+            {groups.player === "stripe" ? stripesLeft : groups.player === "solid" ? solidsLeft : (solidsLeft+stripesLeft)} top
+          </span>
+          {matchScore && <span className="match-frames">Skor: <span>{matchScore.player}</span></span>}
+        </div>
+      </div>
+
+      <div className="topbar-center">
+        <div className="status-msg" data-foul={foul}>{statusMsg}</div>
+        <div className="topbar-center-btns">
+          <ShotTimer seconds={timerSeconds} active={timerActive} total={45}/>
+          <button className="quit-btn" onClick={onQuit}>Çıkış</button>
+        </div>
+      </div>
+
+      <div className={"player-card right"} data-active={p2active}>
+        <div className="player-name">
+          {p2name}
+          {gameMode === "ai" && difficulty && (
+            <span className={"diff-badge " + difficulty} style={{marginLeft:8}}>
+              {difficulty==="easy"?"Kolay":difficulty==="medium"?"Orta":"Zor"}
+            </span>
+          )}
+        </div>
+        <div className="player-meta">
+          {groups.ai ? (
+            <span className="group-pill" data-group={groups.ai}>
+              {groups.ai === "solid" ? "SOLID 1–7" : "STRIPE 9–15"}
+            </span>
+          ) : <span className="group-pill open">AÇIK MASA</span>}
+          <span className="balls-left">
+            {groups.ai === "stripe" ? stripesLeft : groups.ai === "solid" ? solidsLeft : (solidsLeft+stripesLeft)} top
+          </span>
+          {matchScore && <span className="match-frames">Skor: <span>{matchScore.ai}</span></span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Side panel: power bar + spin ───────────────────────────────
+function SidePanel({ power, spin, setSpin, canControl }) {
+  return (
+    <div className="side-panel">
+      <div className="power-block">
+        <div className="power-label">GÜÇ</div>
+        <div className="power-track">
+          <div className="power-fill" style={{ height: `${Math.round(power * 100)}%`, background: powerGradient(power) }} />
+          <div className="power-ticks">
+            {[0.25, 0.5, 0.75].map((t,i) => <div key={i} className="power-tick" style={{ bottom: `${t*100}%` }}/>)}
+          </div>
+        </div>
+        <div className="power-value">{Math.round(power * 100)}</div>
+      </div>
+      <SpinControl spin={spin} setSpin={setSpin} disabled={!canControl}/>
+    </div>
+  );
+}
+
+function powerGradient(p) {
+  if (p < 0.5) {
+    const t = p / 0.5;
+    return `linear-gradient(to top, #2e8a3e, ${lerpColor("#2e8a3e","#e6c437",t)})`;
+  }
+  const t = (p-0.5)/0.5;
+  return `linear-gradient(to top, #2e8a3e, #e6c437, ${lerpColor("#e6c437","#cc3322",t)})`;
+}
+function lerpColor(a, b, t) {
+  const pa=parseInt(a.slice(1),16), pb=parseInt(b.slice(1),16);
+  const ar=(pa>>16)&255, ag=(pa>>8)&255, ab=pa&255;
+  const br=(pb>>16)&255, bg=(pb>>8)&255, bb=pb&255;
+  return "#"+[Math.round(ar+(br-ar)*t), Math.round(ag+(bg-ag)*t), Math.round(ab+(bb-ab)*t)].map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+
+function SpinControl({ spin, setSpin, disabled }) {
+  const ref = uiUseRef(null);
+  function setFromEv(e) {
+    if (disabled) return;
+    const rect = ref.current.getBoundingClientRect();
+    const cx = e.clientX - (rect.left + rect.width / 2);
+    const cy = e.clientY - (rect.top + rect.height / 2);
+    const max = rect.width / 2 - 8;
+    let nx = cx / max, ny = cy / max;
+    const d = Math.hypot(nx, ny);
+    if (d > 1) { nx /= d; ny /= d; }
+    setSpin({ side: nx, vertical: -ny });
+  }
+  function onDown(e) {
+    setFromEv(e);
+    window.addEventListener("pointermove", setFromEv);
+    window.addEventListener("pointerup", onUp);
+  }
+  function onUp() {
+    window.removeEventListener("pointermove", setFromEv);
+    window.removeEventListener("pointerup", onUp);
+  }
+  const dotX = 50 + spin.side * 32;
+  const dotY = 50 - spin.vertical * 32;
+  return (
+    <div className="spin-block">
+      <div className="spin-label">SPİN</div>
+      <div className={"spin-ball" + (disabled ? " disabled" : "")} ref={ref} onPointerDown={onDown}>
+        <svg viewBox="0 0 100 100" width="100%" height="100%">
+          <defs>
+            <radialGradient id="spinBG2" cx="0.35" cy="0.3" r="0.75">
+              <stop offset="0" stopColor="#fff"/>
+              <stop offset="0.6" stopColor="#e6e3d3"/>
+              <stop offset="1" stopColor="#6f6a5a"/>
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="50" r="46" fill="url(#spinBG2)" stroke="rgba(0,0,0,0.25)" strokeWidth="1"/>
+          <line x1="50" y1="6" x2="50" y2="94" stroke="rgba(0,0,0,0.1)" strokeWidth="0.6"/>
+          <line x1="6" y1="50" x2="94" y2="50" stroke="rgba(0,0,0,0.1)" strokeWidth="0.6"/>
+          <circle cx={dotX} cy={dotY} r="7" fill="#c2272d" stroke="#fff" strokeWidth="1.5"/>
+        </svg>
+      </div>
+      <div className="spin-readout">
+        {spin.side===0 && spin.vertical===0 ? "Merkez" : (
+          <span>
+            {spin.vertical>0.1?"Üst ":spin.vertical<-0.1?"Alt ":""}
+            {spin.side>0.1?"Sağ":spin.side<-0.1?"Sol":""}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── PocketTray ─────────────────────────────────────────────────
+function PocketTray({ side, label, group, pocketed, active }) {
+  const sorted = [...pocketed].sort((a,b)=>a-b);
+  const arr = Array.from({length:7}, (_,i) => sorted[i] || null);
+  return (
+    <div className={"pocket-tray " + side + (active ? " active" : "")}>
+      <div className="tray-label">{label}</div>
+      <div className="tray-balls">
+        {arr.map((n,i) => (
+          <div key={i} className="tray-slot">
+            {n ? <MiniBall num={n}/> : <div className="tray-empty"/>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MiniBall({ num }) {
+  const colors = window.PoolPhysics.BALL_COLORS;
+  const isStripe = num >= 9 && num <= 15;
+  const color = colors[num];
+  return (
+    <div className="mini-ball" title={"#"+num}>
+      <svg viewBox="0 0 30 30" width="100%" height="100%">
+        <defs>
+          <radialGradient id={`mbg${num}`} cx="0.35" cy="0.3" r="0.75">
+            <stop offset="0" stopColor="#fff"/>
+            <stop offset="0.55" stopColor={isStripe ? "#efece0" : color}/>
+            <stop offset="1" stopColor="#3a3528"/>
+          </radialGradient>
+        </defs>
+        <circle cx="15" cy="15" r="13" fill={isStripe ? "#fafaf3" : `url(#mbg${num})`}/>
+        {isStripe && <rect x="2" y="9" width="26" height="12" fill={color}/>}
+        <circle cx="15" cy="15" r="5.5" fill="#fafaf3"/>
+        <text x="15" y="17.6" textAnchor="middle" fontFamily="ui-sans-serif" fontWeight="700" fontSize="7" fill="#111">{num}</text>
+      </svg>
+    </div>
+  );
+}
+
+// ── TweaksUI ───────────────────────────────────────────────────
+function TweaksUI({ tweaks, setTweak }) {
+  return (
+    <window.TweaksPanel title="Ayarlar">
+      <window.TweakSection title="Masa">
+        <window.TweakColor label="Çuha rengi" value={tweaks.feltColor}
+          options={["#1d6b3a","#175583","#7a1d2a","#1a1a22"]}
+          onChange={v => setTweak("feltColor",v)}/>
+        <window.TweakColor label="Ahşap rengi" value={tweaks.woodColor}
+          options={["#3a2316","#1f1410","#5a3a22","#241814"]}
+          onChange={v => setTweak("woodColor",v)}/>
+        <window.TweakSlider label="Masa boyutu" value={tweaks.tableScale}
+          min={0.7} max={1.15} step={0.01} onChange={v => setTweak("tableScale",v)}/>
+      </window.TweakSection>
+      <window.TweakSection title="Fizik">
+        <window.TweakSlider label="Top boyutu" value={tweaks.ballScale}
+          min={0.85} max={1.2} step={0.01} onChange={v => setTweak("ballScale",v)}/>
+        <window.TweakSlider label="Sürtünme" value={tweaks.friction}
+          min={0.25} max={1.2} step={0.02} onChange={v => setTweak("friction",v)}/>
+      </window.TweakSection>
+      <window.TweakSection title="Yardım">
+        <window.TweakToggle label="Nişan çizgisi" value={tweaks.showAim}
+          onChange={v => setTweak("showAim",v)}/>
+        <window.TweakToggle label="Sessiz" value={tweaks.muted}
+          onChange={v => setTweak("muted",v)}/>
+      </window.TweakSection>
+    </window.TweaksPanel>
+  );
+}
+
+Object.assign(window, {
+  MenuScreen, GameOverScreen, Topbar, SidePanel, SpinControl, PocketTray, MiniBall, TweaksUI, ShotTimer,
+});
+
+</script>
+  <script type="text/babel">
+// game.jsx — Professional 8-Ball Pool: state, rules, input, AI, 2-player, timer, match score
+const { useState, useEffect, useRef, useCallback } = React;
+
+const {
+  PLAY_W, PLAY_H, BALL_R, POCKETS,
+  makeRack, step, allStopped, predictAim, strikeCueBall,
+} = window.PoolPhysics;
+const R   = window.PoolRenderer;
+const SFX = window.PoolSounds;
+const AI  = window.PoolAI;
+
+const MenuScreen    = window.MenuScreen;
+const GameOverScreen= window.GameOverScreen;
+const Topbar        = window.Topbar;
+const SidePanel     = window.SidePanel;
+const PocketTray    = window.PocketTray;
+const TweaksUI      = window.TweaksUI;
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+const DIFF_SKILL = { easy: 0.22, medium: 0.55, hard: 0.90 };
+const TIMER_TOTAL = 45; // seconds per turn
+
+// ── App root ───────────────────────────────────────────────────
+function App() {
+  const [screen, setScreen]       = useState("menu");   // menu | playing | gameover
+  const [gameMode, setGameMode]   = useState("ai");     // ai | 2p
+  const [difficulty, setDiff]     = useState("medium");
+  const [seed, setSeed]           = useState(0);
+  const [winner, setWinner]       = useState(null);
+  const [winReason, setWinReason] = useState("");
+  const [matchScore, setMatchScore] = useState({ player: 0, ai: 0 });
+
+  const TWEAKS_DEFAULTS = /*EDITMODE-BEGIN*/{
+    "feltColor":  "#1d6b3a",
+    "woodColor":  "#3a2316",
+    "ballScale":  1.0,
+    "friction":   0.62,
+    "showAim":    true,
+    "tableScale": 1.0,
+    "muted":      false
+  }/*EDITMODE-END*/;
+  const [tweaks, setTweak] = window.useTweaks(TWEAKS_DEFAULTS);
+  useEffect(() => { SFX.setMuted(!!tweaks.muted); }, [tweaks.muted]);
+
+  function startGame(mode, diff) {
+    setGameMode(mode || "ai");
+    if (diff) setDiff(diff);
+    setScreen("playing");
+    setSeed(s => s + 1);
+    setWinner(null); setWinReason("");
+    SFX.init();
+  }
+
+  function handleWin(w, reason) {
+    setWinner(w);
+    setWinReason(reason);
+    setMatchScore(prev => ({
+      player: prev.player + (w === "player" ? 1 : 0),
+      ai:     prev.ai     + (w === "ai"     ? 1 : 0),
+    }));
+    setScreen("gameover");
+  }
+
+  const playerNames = gameMode === "2p"
+    ? { player: "OYUNCU 1", ai: "OYUNCU 2" }
+    : { player: "OYUNCU",   ai: "AI" };
+
+  return (
+    <div className="app">
+      {screen === "menu" && (
+        <MenuScreen
+          onStartAI={(diff) => startGame("ai", diff)}
+          onStart2P={() => startGame("2p", null)}
+        />
+      )}
+      {screen === "playing" && (
+        <Game
+          key={seed}
+          tweaks={tweaks}
+          gameMode={gameMode}
+          difficulty={difficulty}
+          playerNames={playerNames}
+          matchScore={matchScore}
+          onWin={handleWin}
+          onQuit={() => setScreen("menu")}
+        />
+      )}
+      {screen === "gameover" && (
+        <GameOverScreen
+          winner={winner}
+          reason={winReason}
+          matchScore={matchScore}
+          gameMode={gameMode}
+          playerNames={playerNames}
+          onRestart={() => startGame(gameMode, difficulty)}
+          onMenu={() => { setScreen("menu"); setMatchScore({player:0,ai:0}); }}
+        />
+      )}
+      <TweaksUI tweaks={tweaks} setTweak={setTweak}/>
+    </div>
+  );
+}
+
+// ── Game component ─────────────────────────────────────────────
+function Game({ tweaks, gameMode, difficulty, playerNames, matchScore, onWin, onQuit }) {
+  const skill = DIFF_SKILL[difficulty] ?? 0.55;
+
+  const ballsRef = useRef(null);
+  if (!ballsRef.current) {
+    ballsRef.current = makeRack(PLAY_W * 0.75, PLAY_H / 2);
+  }
+
+  // phases: aim | charging | shooting | placing | ai-thinking
+  const [phase, setPhase] = useState("aim");
+  const phaseRef = useRef("aim");
+  useEffect(() => { phaseRef.current = phase; }, [phase]);
+
+  // turn: player | ai
+  const [turn, setTurn] = useState("player");
+  const turnRef = useRef("player");
+  useEffect(() => { turnRef.current = turn; }, [turn]);
+
+  const [groups, setGroups] = useState({ player: null, ai: null });
+  const groupsRef = useRef(groups);
+  useEffect(() => { groupsRef.current = groups; }, [groups]);
+
+  const [breakDone, setBreakDone] = useState(false);
+  const breakDoneRef = useRef(false);
+  useEffect(() => { breakDoneRef.current = breakDone; }, [breakDone]);
+
+  const aimRef   = useRef({ x: 1, y: 0 });
+  const powerRef = useRef(0);
+  const [powerDisplay, setPowerDisplay] = useState(0);
+  const [spin, setSpin]   = useState({ side: 0, vertical: 0 });
+  const spinRef = useRef(spin);
+  useEffect(() => { spinRef.current = spin; }, [spin]);
+
+  const [statusMsg, setStatusMsg] = useState("Açılış vuruşu — nişan al ve geri çek");
+  const [foulFlag,  setFoulFlag]  = useState(false);
+
+  // Shot timer
+  const [timerSec, setTimerSec]     = useState(TIMER_TOTAL);
+  const [timerActive, setTimerActive] = useState(false);
+  const timerRef = useRef(null);
+
+  const shotInfoRef = useRef({ firstHit: null, pocketed: [], cueScratched: false });
+
+  const canvasRef = useRef(null);
+  const wrapRef   = useRef(null);
+
+  // ── Start timer ──────────────────────────────────────────────
+  function startTimer() {
+    clearInterval(timerRef.current);
+    setTimerSec(TIMER_TOTAL);
+    setTimerActive(true);
+    let secs = TIMER_TOTAL;
+    timerRef.current = setInterval(() => {
+      secs -= 1;
+      setTimerSec(secs);
+      if (secs <= 0) {
+        clearInterval(timerRef.current);
+        setTimerActive(false);
+        // timer expired → foul
+        handleTimerFoul();
+      }
+    }, 1000);
+  }
+  function stopTimer() {
+    clearInterval(timerRef.current);
+    setTimerActive(false);
+  }
+  useEffect(() => () => clearInterval(timerRef.current), []);
+
+  function handleTimerFoul() {
+    if (phaseRef.current !== "aim" && phaseRef.current !== "placing") return;
+    const cue = ballsRef.current.find(b => b.num === 0);
+    if (cue) { cue.x = PLAY_W * 0.25; cue.y = PLAY_H / 2; cue.vx=0; cue.vy=0; cue.pocketed=false; }
+    setFoulFlag(true);
+    setStatusMsg("ZAMAN DOLDU — Faul! Rakibe top elinde.");
+    const who = turnRef.current;
+    const nextTurn = who === "player" ? "ai" : "player";
+    setTurn(nextTurn); turnRef.current = nextTurn;
+    if (nextTurn === "ai" && gameMode === "ai") {
+      const pos = AI.pickBallInHandPos(ballsRef.current, groupsRef.current.ai);
+      const c2 = ballsRef.current.find(b => b.num === 0);
+      c2.x = pos.x; c2.y = pos.y;
+      scheduleAIShot();
+    } else {
+      setPhase("placing"); phaseRef.current = "placing";
+      setStatusMsg("Faul! Beyaz topu istediğin yere koy");
+      startTimer();
+    }
+  }
+
+  // ── Canvas render loop ───────────────────────────────────────
+  useEffect(() => {
+    const cvs = canvasRef.current;
+    if (!cvs) return;
+    const ctx = cvs.getContext("2d");
+    cvs.width  = R.W;
+    cvs.height = R.H;
+
+    let raf, lastT = performance.now();
+    function draw(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+
+      if (phaseRef.current === "shooting") {
+        const events = step(ballsRef.current, dt, { friction: tweaks.friction });
+        for (const ev of events) {
+          if (ev.type === "ballHit" && ev.speed > 30) SFX.ballHit(Math.min(1, ev.speed/1200));
+          else if (ev.type === "pocket") {
+            SFX.pocket();
+            shotInfoRef.current.pocketed.push(ev.ball);
+            if (ev.ball === 0) shotInfoRef.current.cueScratched = true;
+          }
+        }
+        if (shotInfoRef.current.firstHit === null) {
+          for (const ev of events) {
+            if (ev.type === "ballHit") {
+              const a = ev.a, b = ev.b;
+              if (a === 0) { shotInfoRef.current.firstHit = b; break; }
+              if (b === 0) { shotInfoRef.current.firstHit = a; break; }
+            }
+          }
+        }
+        if (allStopped(ballsRef.current)) resolveShot();
+      }
+
+      ctx.clearRect(0, 0, R.W, R.H);
+      R.drawTable(ctx, { feltColor: tweaks.feltColor, woodColor: tweaks.woodColor });
+      R.drawBalls(ctx, ballsRef.current, tweaks.ballScale);
+
+      const isPlayerTurn = turnRef.current === "player";
+      if ((phaseRef.current === "aim" || phaseRef.current === "charging") && tweaks.showAim && isPlayerTurn) {
+        const cue = ballsRef.current.find(b => b.num === 0 && !b.pocketed);
+        if (cue) {
+          const aim = aimRef.current;
+          const pred = predictAim(ballsRef.current, cue, aim.x, aim.y, { maxRailBounces: 1 });
+          R.drawAim(ctx, cue, pred.segments, pred.impact);
+          const pullback = phaseRef.current === "charging" ? powerRef.current * 60 : 6;
+          R.drawCueStick(ctx, cue, aim.x, aim.y, pullback);
+        }
+      }
+      // Show cue stick for 2P mode when AI turn (second player)
+      if (gameMode === "2p" && (phaseRef.current === "aim" || phaseRef.current === "charging") && tweaks.showAim && turnRef.current === "ai") {
+        const cue = ballsRef.current.find(b => b.num === 0 && !b.pocketed);
+        if (cue) {
+          const aim = aimRef.current;
+          const pred = predictAim(ballsRef.current, cue, aim.x, aim.y, { maxRailBounces: 1 });
+          R.drawAim(ctx, cue, pred.segments, pred.impact);
+          const pullback = phaseRef.current === "charging" ? powerRef.current * 60 : 6;
+          R.drawCueStick(ctx, cue, aim.x, aim.y, pullback);
+        }
+      }
+
+      raf = requestAnimationFrame(draw);
+    }
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [tweaks.feltColor, tweaks.woodColor, tweaks.ballScale, tweaks.showAim, tweaks.friction, gameMode]);
+
+  // ── Pointer → table coords ───────────────────────────────────
+  function evToTable(e) {
+    const cvs = canvasRef.current;
+    const rect = cvs.getBoundingClientRect();
+    const cx = e.clientX ?? e.touches?.[0]?.clientX;
+    const cy = e.clientY ?? e.touches?.[0]?.clientY;
+    const sx = R.W / rect.width, sy = R.H / rect.height;
+    return {
+      x: (cx - rect.left) * sx - (R.WOOD + R.RAIL),
+      y: (cy - rect.top)  * sy - (R.WOOD + R.RAIL),
+    };
+  }
+
+  // ── Input wiring ─────────────────────────────────────────────
+  useEffect(() => {
+    const cvs = canvasRef.current;
+    if (!cvs) return;
+    let chargingStart = null;
+
+    function isMyTurn() {
+      // In 2P mode both turns are player-controlled
+      if (gameMode === "2p") return true;
+      return turnRef.current === "player";
+    }
+
+    function onPointerMove(e) {
+      const p = evToTable(e);
+      if (phaseRef.current === "aim") {
+        const cue = ballsRef.current.find(b => b.num === 0 && !b.pocketed);
+        if (cue) {
+          const dx = p.x - cue.x, dy = p.y - cue.y;
+          const d = Math.hypot(dx, dy) || 1;
+          aimRef.current = { x: dx/d, y: dy/d };
+        }
+      } else if (phaseRef.current === "charging" && chargingStart) {
+        const aim = chargingStart.aim;
+        const dx = p.x - chargingStart.x, dy = p.y - chargingStart.y;
+        const along = -(dx * aim.x + dy * aim.y);
+        const power = clamp(along / 220, 0, 1);
+        powerRef.current = power;
+        setPowerDisplay(power);
+      } else if (phaseRef.current === "placing") {
+        const cue = ballsRef.current.find(b => b.num === 0);
+        if (!cue) return;
+        let nx = clamp(p.x, BALL_R, PLAY_W - BALL_R);
+        let ny = clamp(p.y, BALL_R, PLAY_H - BALL_R);
+        for (const b of ballsRef.current) {
+          if (b === cue || b.pocketed) continue;
+          const ddx = nx - b.x, ddy = ny - b.y;
+          const d = Math.hypot(ddx, ddy), min = BALL_R*2+1;
+          if (d < min && d > 0.01) { nx = b.x + ddx/d*min; ny = b.y + ddy/d*min; }
+        }
+        cue.x = nx; cue.y = ny;
+      }
+    }
+
+    function onPointerDown(e) {
+      if (!isMyTurn()) return;
+      const p = evToTable(e);
+      if (phaseRef.current === "placing") {
+        const cue = ballsRef.current.find(b => b.num === 0);
+        if (!cue) return;
+        let nx = clamp(p.x, BALL_R, PLAY_W - BALL_R);
+        let ny = clamp(p.y, BALL_R, PLAY_H - BALL_R);
+        for (const b of ballsRef.current) {
+          if (b === cue || b.pocketed) continue;
+          if (Math.hypot(nx-b.x, ny-b.y) < BALL_R*2+0.5) return;
+        }
+        cue.x = nx; cue.y = ny;
+        setPhase("aim"); phaseRef.current = "aim";
+        setStatusMsg(gameMode==="2p" ? `${playerNames[turnRef.current]==="OYUNCU 1"||turnRef.current==="player"?"Oyuncu 1":"Oyuncu 2"} — vuruşunu yap` : "Vuruşunu yap");
+        startTimer();
+      } else if (phaseRef.current === "aim") {
+        chargingStart = { x: p.x, y: p.y, aim: { ...aimRef.current } };
+        powerRef.current = 0; setPowerDisplay(0);
+        setPhase("charging"); phaseRef.current = "charging";
+      }
+      e.preventDefault();
+    }
+
+    function onPointerUp() {
+      if (phaseRef.current === "charging") {
+        const power = powerRef.current;
+        chargingStart = null;
+        if (power < 0.06) {
+          setPhase("aim"); phaseRef.current = "aim";
+          powerRef.current = 0; setPowerDisplay(0);
+          return;
+        }
+        fireShot(power);
+      }
+    }
+
+    function onKeyDown(e) {
+      if (e.code === "Escape") { stopTimer(); onQuit(); return; }
+      if (!isMyTurn()) return;
+      if (e.code === "Space" && phaseRef.current === "aim") {
+        chargingStart = { x: 0, y: 0, aim: { ...aimRef.current } };
+        if (!Game._spaceCharge) {
+          Game._spaceCharge = setInterval(() => {
+            if (phaseRef.current !== "charging") return;
+            powerRef.current = Math.min(1, powerRef.current + 0.025);
+            setPowerDisplay(powerRef.current);
+          }, 30);
+        }
+        setPhase("charging"); phaseRef.current = "charging";
+        e.preventDefault();
+      }
+    }
+    function onKeyUp(e) {
+      if (e.code === "Space" && phaseRef.current === "charging") {
+        clearInterval(Game._spaceCharge); Game._spaceCharge = null;
+        const power = powerRef.current;
+        if (power < 0.06) {
+          setPhase("aim"); phaseRef.current = "aim";
+          powerRef.current = 0; setPowerDisplay(0);
+          return;
+        }
+        fireShot(power);
+        e.preventDefault();
+      }
+    }
+
+    cvs.addEventListener("pointermove", onPointerMove);
+    cvs.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointerup",  onPointerUp);
+    window.addEventListener("keydown",    onKeyDown);
+    window.addEventListener("keyup",      onKeyUp);
+    return () => {
+      cvs.removeEventListener("pointermove", onPointerMove);
+      cvs.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup",  onPointerUp);
+      window.removeEventListener("keydown",    onKeyDown);
+      window.removeEventListener("keyup",      onKeyUp);
+      if (Game._spaceCharge) { clearInterval(Game._spaceCharge); Game._spaceCharge = null; }
+    };
+  }, [gameMode]);
+
+  // ── Fire shot ────────────────────────────────────────────────
+  function fireShot(power) {
+    const cue = ballsRef.current.find(b => b.num === 0 && !b.pocketed);
+    if (!cue) return;
+    stopTimer();
+    SFX.cueStrike(power);
+    strikeCueBall(cue, aimRef.current.x, aimRef.current.y, power, spinRef.current);
+    setSpin({ side: 0, vertical: 0 });
+    shotInfoRef.current = { firstHit: null, pocketed: [], cueScratched: false };
+    setPhase("shooting"); phaseRef.current = "shooting";
+    powerRef.current = 0; setPowerDisplay(0);
+    setFoulFlag(false);
+    setStatusMsg(turnRef.current === "player" ? "Atış sürüyor…" : (gameMode==="2p" ? "Atış sürüyor…" : "AI atışı…"));
+  }
+
+  // ── Resolve shot ─────────────────────────────────────────────
+  function resolveShot() {
+    const info   = shotInfoRef.current;
+    const balls  = ballsRef.current;
+    const who    = turnRef.current;
+    const myGroup= groupsRef.current[who];
+
+    const pocketedNums    = info.pocketed.filter(n => n !== 0);
+    const solidsPocketed  = pocketedNums.filter(n => n >= 1 && n <= 7);
+    const stripesPocketed = pocketedNums.filter(n => n >= 9 && n <= 15);
+    const eightPocketed   = pocketedNums.includes(8);
+
+    let foul = false, foulReason = "", switchTurn = true;
+    let win = null, winReason = "";
+
+    if (info.cueScratched) { foul = true; foulReason = "Beyaz top deliğe girdi"; }
+
+    if (info.firstHit !== null && !eightPocketed) {
+      if (myGroup) {
+        const ok = (myGroup==="solid" && info.firstHit>=1 && info.firstHit<=7) ||
+                   (myGroup==="stripe" && info.firstHit>=9 && info.firstHit<=15);
+        const myRemaining = balls.filter(b => !b.pocketed && (myGroup==="solid"?(b.num>=1&&b.num<=7):(b.num>=9&&b.num<=15))).length;
+        if (myRemaining === 0) {
+          if (info.firstHit !== 8) { foul = true; foulReason = "Önce 8 numaraya vurmalıydın"; }
+        } else if (!ok) {
+          foul = true; foulReason = "Önce kendi grubuna vurmalıydın";
+        }
+      }
+    } else if (info.firstHit === null && !info.cueScratched) {
+      foul = true; foulReason = "Hiçbir topa vuramadın";
+    }
+
+    if (eightPocketed) {
+      const myRemaining = balls.filter(b => !b.pocketed && myGroup && (myGroup==="solid"?(b.num>=1&&b.num<=7):(b.num>=9&&b.num<=15))).length;
+      if (!myGroup || myRemaining > 0 || info.cueScratched) {
+        win = who === "player" ? "ai" : "player";
+        winReason = info.cueScratched ? "Beyaz topla birlikte 8'i attın — kaybettin" : "Erken 8 numarayı attın — kaybettin";
+      } else {
+        win = who;
+        winReason = "8 numarayı kurallara uygun cebe attın — KAZANDIN!";
+      }
+    }
+
+    if (win) {
+      setTimeout(() => {
+        if (win === "player") SFX.win(); else SFX.lose();
+        onWin(win, winReason);
+      }, 600);
+      return;
+    }
+
+    // Assign groups on first legal pocket (not on break)
+    if (!groupsRef.current.player && !groupsRef.current.ai && pocketedNums.length > 0 && !foul && breakDoneRef.current) {
+      let pickGroup = null;
+      if (solidsPocketed.length > 0 && stripesPocketed.length === 0) pickGroup = "solid";
+      else if (stripesPocketed.length > 0 && solidsPocketed.length === 0) pickGroup = "stripe";
+      else if (solidsPocketed.length > 0 && stripesPocketed.length > 0)
+        pickGroup = solidsPocketed.length >= stripesPocketed.length ? "solid" : "stripe";
+      if (pickGroup) {
+        const other = pickGroup==="solid" ? "stripe" : "solid";
+        const ng = { [who]: pickGroup, [who==="player"?"ai":"player"]: other };
+        setGroups(ng); groupsRef.current = ng;
+      }
+    }
+
+    // Same player shoots again if legal pocket
+    if (!foul && !eightPocketed) {
+      const myG = groupsRef.current[who];
+      let legal = false;
+      if (!myG) { if (pocketedNums.length > 0) legal = true; }
+      else {
+        if (myG==="solid"  && solidsPocketed.length  > 0) legal = true;
+        if (myG==="stripe" && stripesPocketed.length > 0) legal = true;
+      }
+      if (legal) switchTurn = false;
+    }
+
+    let cueBallInHand = false;
+    if (foul) {
+      const cue = balls.find(b => b.num === 0);
+      if (info.cueScratched && cue) {
+        cue.pocketed = false;
+        cue.x = PLAY_W * 0.25; cue.y = PLAY_H / 2;
+        cue.vx = 0; cue.vy = 0;
+      }
+      cueBallInHand = true;
+      setFoulFlag(true);
+      setStatusMsg(`FAUL — ${foulReason}. Rakip beyaz topu koyar.`);
+      switchTurn = true;
+    }
+
+    setBreakDone(true); breakDoneRef.current = true;
+
+    const nextTurn = switchTurn ? (who==="player" ? "ai" : "player") : who;
+    setTurn(nextTurn); turnRef.current = nextTurn;
+
+    const nextIsAI = (nextTurn === "ai" && gameMode === "ai");
+
+    if (cueBallInHand) {
+      if (nextIsAI) {
+        const pos = AI.pickBallInHandPos(balls, groupsRef.current.ai);
+        const cue = balls.find(b => b.num === 0);
+        cue.x = pos.x; cue.y = pos.y;
+        scheduleAIShot();
+      } else {
+        setPhase("placing"); phaseRef.current = "placing";
+        const msg = gameMode==="2p"
+          ? `${nextTurn==="player"?"Oyuncu 1":"Oyuncu 2"} — Beyaz topu koy`
+          : "Beyaz topu istediğin yere koy";
+        setStatusMsg(msg);
+        startTimer();
+      }
+    } else if (nextIsAI) {
+      scheduleAIShot();
+    } else {
+      setPhase("aim"); phaseRef.current = "aim";
+      if (!foul) {
+        const turnName = gameMode==="2p"
+          ? (nextTurn==="player" ? "Oyuncu 1" : "Oyuncu 2") + " oynuyor"
+          : (switchTurn ? "Senin sıran" : "Tekrar oynuyorsun");
+        setStatusMsg(turnName);
+      }
+      startTimer();
+    }
+  }
+
+  // ── AI shot ──────────────────────────────────────────────────
+  function scheduleAIShot() {
+    setPhase("ai-thinking"); phaseRef.current = "ai-thinking";
+    setStatusMsg("AI düşünüyor…");
+    // Add randomized delay based on difficulty (harder = thinks less time but still natural)
+    const thinkMs = difficulty==="hard" ? 700 : difficulty==="easy" ? 1200 : 900;
+    setTimeout(() => {
+      const balls = ballsRef.current;
+      const plan = AI.planShot(balls, groupsRef.current.ai, skill);
+      const cue = balls.find(b => b.num === 0);
+      if (!plan) {
+        if (cue) strikeCueBall(cue, -1, 0, 0.35, { side:0, vertical:0 });
+      } else {
+        aimRef.current = { x: plan.dirX, y: plan.dirY };
+        SFX.cueStrike(plan.power);
+        strikeCueBall(cue, plan.dirX, plan.dirY, plan.power, { side:0, vertical:0 });
+      }
+      shotInfoRef.current = { firstHit: null, pocketed: [], cueScratched: false };
+      setPhase("shooting"); phaseRef.current = "shooting";
+    }, thinkMs);
+  }
+
+  // ── Start timer on initial aim phase ─────────────────────────
+  useEffect(() => {
+    startTimer();
+    return () => stopTimer();
+  }, []);
+
+  // ── Derived display state ────────────────────────────────────
+  const balls         = ballsRef.current;
+  const solidsLeft    = balls.filter(b => !b.pocketed && b.num >= 1 && b.num <= 7).map(b=>b.num);
+  const stripesLeft   = balls.filter(b => !b.pocketed && b.num >= 9 && b.num <= 15).map(b=>b.num);
+  const solidsPkd     = balls.filter(b => b.pocketed && b.num >= 1 && b.num <= 7).map(b=>b.num);
+  const stripesPkd    = balls.filter(b => b.pocketed && b.num >= 9 && b.num <= 15).map(b=>b.num);
+
+  const timerShowActive = timerActive && (phase === "aim" || phase === "placing" || phase === "charging");
+  const currentIsPlayer = turn === "player" || (gameMode==="2p" && turn==="ai");
+
+  return (
+    <div className="game" ref={wrapRef}>
+      <Topbar
+        turn={turn}
+        groups={groups}
+        solidsLeft={solidsLeft.length}
+        stripesLeft={stripesLeft.length}
+        statusMsg={statusMsg}
+        foul={foulFlag}
+        matchScore={matchScore}
+        gameMode={gameMode}
+        difficulty={difficulty}
+        playerNames={playerNames}
+        timerSeconds={timerSec}
+        timerActive={timerShowActive}
+        onQuit={() => { stopTimer(); onQuit(); }}
+      />
+
+      <div className="table-area">
+        <div className="canvas-shell" style={{ transform: `scale(${tweaks.tableScale})` }}>
+          <canvas ref={canvasRef} className="pool-canvas"/>
+          {phase === "placing" && (
+            <div className="placing-hint">Beyaz topu yerleştirmek için tıkla</div>
+          )}
+          {phase === "ai-thinking" && (
+            <div className="thinking-indicator">AI düşünüyor…</div>
+          )}
+          {(phase === "aim" || phase === "charging") && gameMode==="2p" && (
+            <div className="thinking-indicator" style={{animation:"none",opacity:0.9}}>
+              {turn==="player" ? "Oyuncu 1" : "Oyuncu 2"} oynuyor
+            </div>
+          )}
+        </div>
+      </div>
+
+      <SidePanel
+        power={powerDisplay}
+        spin={spin}
+        setSpin={setSpin}
+        canControl={currentIsPlayer && (phase==="aim" || phase==="charging")}
+      />
+
+      <PocketTray
+        side="left"
+        label={playerNames.player || "OYUNCU"}
+        group={groups.player}
+        pocketed={groups.player==="stripe" ? stripesPkd : groups.player==="solid" ? solidsPkd : []}
+        active={turn==="player"}
+      />
+      <PocketTray
+        side="right"
+        label={playerNames.ai || (gameMode==="2p"?"OYUNCU 2":"AI")}
+        group={groups.ai}
+        pocketed={groups.ai==="stripe" ? stripesPkd : groups.ai==="solid" ? solidsPkd : []}
+        active={turn==="ai"}
+      />
+    </div>
+  );
+}
+
+window.PoolApp  = App;
+window.PoolGame = Game;
+
+</script>
+
+  <script type="text/babel">
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<window.PoolApp />);
+  </script>
+</body>
+</html>
